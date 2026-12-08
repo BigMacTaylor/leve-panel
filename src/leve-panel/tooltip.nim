@@ -61,6 +61,10 @@ proc createTooltip(w: Widget) =
       tt.text = "Volume: Muted"
     else:
       tt.text = "Volume: " & $cur_vol & "%"
+  of WidgetType.network:
+    tt.height = 140 
+    tt.width = 160
+    tt.text = getNetworkTT()
   else:
     return
 

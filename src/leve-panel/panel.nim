@@ -137,6 +137,8 @@ proc createWidget(item: PanelItem, pos: float32): Widget =
     widget = newCpuWidget(item, pos)
   of WidgetType.mem:
     widget = newMemWidget(item, pos)
+  of WidgetType.network:
+    widget = newNetWidget(item, pos)
 
   return widget
 

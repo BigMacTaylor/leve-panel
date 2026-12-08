@@ -166,6 +166,7 @@ type WidgetType = enum
   desktop
   cpu
   mem
+  network
 
 type PanelItem = object
   widget: WidgetType
@@ -173,17 +174,6 @@ type PanelItem = object
   icon: string
   exec: string
   terminal: bool
-
-type Event = enum
-  click_l
-  click_r
-  click_m
-  scroll_up
-  scroll_down
-
-type CallBack = tuple
-  event: Event
-  handler: proc(data: pointer)
 
 type
   Widget = ref object
@@ -252,7 +242,7 @@ proc updateTooltip(tooltip: ptr Tooltip)
 proc createPopup(w: Widget, data: pointer)
 
 include "leve-panel"/[config, arg_parse, output, buffer, workspaces, sway]
-include "leve-panel"/"widgets"/[favorites, clock, volume, menu, power, desktop, cpu, mem]
+include "leve-panel"/"widgets"/[favorites, clock, volume, menu, power, desktop, cpu, mem, network]
 include "leve-panel"/[menu, tooltip, popup, callbacks, panel]
 
 # ----------------------------------------------------------------------------------------
@@ -532,7 +522,11 @@ proc main() =
             if drawMemImg(widget):
               updateWidget(widget)
               surfaceDamaged = true
-
+        of WidgetType.network:
+          if sigStats in signals:
+            if drawNetImg(widget):
+              updateWidget(widget)
+              surfaceDamaged = true
         else: discard
 
       # Commit Wayland Surface
