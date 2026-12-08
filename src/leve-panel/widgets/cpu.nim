@@ -68,11 +68,11 @@ proc getCpuText(): string =
 
   return "CPU\n" & "\xA0\xA0" & $num & "%"
 
-proc onCpuBtn(data: pointer, item: PanelItem) =
+proc onCpuBtn(w: Widget, item: PanelItem) =
   debug "open btop"
   exec(item)
 
-proc drawCpuImg(w: ptr Widget): bool =
+proc drawCpuImg(w: Widget): bool =
   let text = getCpuText()
 
   if text == cpuText and w.img != nil:
@@ -115,7 +115,7 @@ proc newCpuWidget(item: PanelItem, pos: float32): Widget =
   let img = newImage(p.size, p.size)
 
   # Create callbacks
-  let click: CallBack = (Event.click_l, proc(data: pointer) = onCpuBtn(data, item))
+  let click: CallBack = (Event.click_l, proc(w: Widget) = onCpuBtn(w, item))
   let callBacks: seq[CallBack] = @[click]
 
   # Create widget
@@ -127,6 +127,6 @@ proc newCpuWidget(item: PanelItem, pos: float32): Widget =
     callBacks: callBacks,
   )
 
-  discard drawCpuImg(addr widget)
+  discard drawCpuImg(widget)
 
   return widget

@@ -82,7 +82,7 @@ proc checkVolStatus() =
 #                                    Draw Image
 # ----------------------------------------------------------------------------------------
 
-proc drawVolImg(w: ptr Widget) =
+proc drawVolImg(w: Widget) =
   let iconSize =
     if p.iconSize > 24:
       p.iconSize - 4
@@ -109,11 +109,11 @@ proc drawVolImg(w: ptr Widget) =
 #                                    Callbacks
 # ----------------------------------------------------------------------------------------
 
-proc onVolClick(data: pointer, item: PanelItem) =
+proc onVolClick(w: Widget, item: PanelItem) =
   debug "open volume control"
   exec(item)
 
-proc onMute(data: pointer) =
+proc onMute(w: Widget) =
   debug "on mute"
   let cmd = "pactl set-sink-mute @DEFAULT_SINK@ "
 
@@ -134,12 +134,12 @@ proc onMute(data: pointer) =
   volState = getVolState()
 
   p.surface.wl_surface_attach(p.buffer, 0, 0)
-  clearBgImg(cast[ptr Widget](data))
-  drawVolImg(cast[ptr Widget](data))
-  updateWidget(cast[ptr Widget](data))
+  clearBgImg(w)
+  drawVolImg(w)
+  updateWidget(w)
   p.surface.wl_surface_commit()
 
-proc volUp(data: pointer) =
+proc volUp(w: Widget) =
   debug "volume up"
   let curVolState = volState
 
@@ -176,12 +176,12 @@ proc volUp(data: pointer) =
     return
 
   p.surface.wl_surface_attach(p.buffer, 0, 0)
-  clearBgImg(cast[ptr Widget](data))
-  drawVolImg(cast[ptr Widget](data))
-  updateWidget(cast[ptr Widget](data))
+  clearBgImg(w)
+  drawVolImg(w)
+  updateWidget(w)
   p.surface.wl_surface_commit()
 
-proc volDown(data: pointer) =
+proc volDown(w: Widget) =
   debug "volume down"
   let curVolState = volState
 
@@ -210,9 +210,9 @@ proc volDown(data: pointer) =
     return
 
   p.surface.wl_surface_attach(p.buffer, 0, 0)
-  clearBgImg(cast[ptr Widget](data))
-  drawVolImg(cast[ptr Widget](data))
-  updateWidget(cast[ptr Widget](data))
+  clearBgImg(w)
+  drawVolImg(w)
+  updateWidget(w)
   p.surface.wl_surface_commit()
 
 # ----------------------------------------------------------------------------------------
@@ -238,7 +238,7 @@ proc newVolWidget(item: PanelItem, pos: float32): Widget =
   # Create callbacks
   var callBacks: seq[CallBack] = @[]
   if getSinkStatus():
-    let click: CallBack = (Event.click_m, proc(data: pointer) = onVolClick(data, item))
+    let click: CallBack = (Event.click_m, proc(w: Widget) = onVolClick(w, item))
     callBacks.add(click)
     let mute: CallBack = (Event.click_l, onMute)
     callBacks.add(mute)
@@ -256,6 +256,6 @@ proc newVolWidget(item: PanelItem, pos: float32): Widget =
     callBacks: callBacks,
   )
 
-  drawVolImg(addr widget)
+  drawVolImg(widget)
 
   return widget

@@ -43,11 +43,11 @@ proc getMemText(): string =
 
   return "Mem\n" & "\xA0\xA0" & $num & "%"
 
-proc onMemBtn(data: pointer, item: PanelItem) =
+proc onMemBtn(w: Widget, item: PanelItem) =
   debug "open btop "
   exec(item)
 
-proc drawMemImg(w: ptr Widget): bool =
+proc drawMemImg(w: Widget): bool =
   let text = getMemText()
 
   if text == memText and w.img != nil:
@@ -90,7 +90,7 @@ proc newMemWidget(item: PanelItem, pos: float32): Widget =
   let img = newImage(p.size, p.size)
 
   # Create callbacks
-  let click: CallBack = (Event.click_l, proc(data: pointer) = onMemBtn(data, item))
+  let click: CallBack = (Event.click_l, proc(w: Widget) = onMemBtn(w, item))
   let callBacks: seq[CallBack] = @[click]
 
   # Create widget
@@ -102,6 +102,6 @@ proc newMemWidget(item: PanelItem, pos: float32): Widget =
     callBacks: callBacks,
   )
 
-  discard drawMemImg(addr widget)
+  discard drawMemImg(widget)
 
   return widget

@@ -124,7 +124,7 @@ proc exec(data: PanelItem) =
 
   discard execShellCmd(cmd & " &")
 
-proc onFavClick(data: pointer, item: PanelItem) =
+proc onFavClick(w: Widget, item: PanelItem) =
   debug "fav click"
   exec(item)
 
@@ -181,7 +181,7 @@ proc newFavWidget(item: PanelItem, pos: float32): Widget =
   let img = newImage(p.size, p.size)
 
   # Create callbacks
-  let click: CallBack = (Event.click_l, proc(data: pointer) = onFavClick(data, item))
+  let click: CallBack = (Event.click_l, proc(w: Widget) = onFavClick(w, item))
   let callBacks: seq[CallBack] = @[click]
 
   # Create widget

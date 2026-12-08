@@ -24,11 +24,11 @@ proc getDateTime(): string =
 
   return time & "\n" & date
 
-proc onClock(data: pointer, item: PanelItem) =
+proc onClock(w: Widget, item: PanelItem) =
   debug "open clock widget"
   exec(item)
 
-proc drawClockImg(w: ptr Widget) =
+proc drawClockImg(w: Widget) =
   let text = if useDateTime:
       font.size = 15; getDateTime()
     else:
@@ -70,7 +70,7 @@ proc newClockWidget(item: PanelItem, pos: float32): Widget =
       newImage(p.size, p.size * 2)
 
   # Create callbacks
-  let click: CallBack = (Event.click_l, proc(data: pointer) = onClock(data, item))
+  let click: CallBack = (Event.click_l, proc(w: Widget) = onClock(w, item))
   let callBacks: seq[CallBack] = @[click]
 
   # Create widget
@@ -82,6 +82,6 @@ proc newClockWidget(item: PanelItem, pos: float32): Widget =
     callBacks: callBacks,
   )
 
-  drawClockImg(addr widget)
+  drawClockImg(widget)
 
   return widget

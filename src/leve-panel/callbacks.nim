@@ -87,7 +87,7 @@ proc pointerHandleScroll(
         for cb in widget.callBacks:
           if cb.event == Event.scroll_up:
             echo "scroll_up"
-            cb.handler(addr widget)
+            cb.handler(widget)
             return # Found it, stop looking
     discard execShellCmd(p.scrollUpCmd)
 
@@ -97,7 +97,7 @@ proc pointerHandleScroll(
         for cb in widget.callBacks:
           if cb.event == Event.scroll_down:
             echo "scroll_down"
-            cb.handler(addr widget)
+            cb.handler(widget)
             return # Found it, stop looking
     discard execShellCmd(p.scrollDownCmd)
 
@@ -149,7 +149,7 @@ proc pointerHandleFrame(data: pointer, pointer: ptr wl_pointer) {.cdecl.} =
             for cb in widget.callBacks:
               if cb.event == Event.click_l:
                 debug "clicked left"
-                cb.handler(addr widget)
+                cb.handler(widget)
                 continue # Found it, stop looking
 
       of 273:
@@ -158,7 +158,7 @@ proc pointerHandleFrame(data: pointer, pointer: ptr wl_pointer) {.cdecl.} =
             for cb in widget.callBacks:
               if cb.event == Event.click_r:
                 debug "clicked right"
-                cb.handler(addr widget)
+                cb.handler(widget)
                 continue # Found it, stop looking
 
       of 274:
@@ -167,7 +167,7 @@ proc pointerHandleFrame(data: pointer, pointer: ptr wl_pointer) {.cdecl.} =
             for cb in widget.callBacks:
               if cb.event == Event.click_m:
                 debug "clicked middle"
-                cb.handler(addr widget)
+                cb.handler(widget)
                 continue # Found it, stop looking
 
       else:

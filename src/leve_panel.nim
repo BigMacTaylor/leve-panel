@@ -23,6 +23,7 @@ import subprocess
 import parsetoml
 import pixie
 
+# Wayland Native Bindings
 proc prepare_read*(display: ptr wl_display): cint {.
     importc: "wl_display_prepare_read", dynlib: "libwayland-client.so.0".}
 proc dispatch_pending*(display: ptr wl_display): cint {.
@@ -184,21 +185,33 @@ type CallBack = tuple
   event: Event
   handler: proc(data: pointer)
 
-type Button = object
-  data: pointer
-  xStart: int32
-  xEnd: int32
-  yStart: int32
-  yEnd: int32
+type
+  Widget = ref object
+    img: Image
+    callBacks: seq[CallBack]
+    buttons: seq[Button]
+    startPos: array[2, int]
+    endPos: array[2, int]
+    widgetType: WidgetType
+    roundedSide: Side
 
-type Widget = ref object
-  img: Image
-  callBacks: seq[CallBack]
-  buttons: seq[Button]
-  startPos: array[2, int]
-  endPos: array[2, int]
-  widgetType: WidgetType
-  roundedSide: Side
+  Event = enum
+    click_l
+    click_r
+    click_m
+    scroll_up
+    scroll_down
+
+  CallBack = tuple
+    event: Event
+    handler: proc(w: Widget)
+
+  Button = object
+    data: pointer
+    xStart: int32
+    xEnd: int32
+    yStart: int32
+    yEnd: int32
 
 type WsFlag = enum
   active
@@ -213,7 +226,7 @@ type WorkspaceData = object
   name: string
   state: WsFlags
 
-type imgProc = proc (w: ptr Widget, curWS: int)
+type imgProc = proc (w: Widget, curWS: int)
 
 template debug(args: varargs[untyped]) =
   when not defined(release) and not defined(danger):
@@ -232,8 +245,9 @@ var tt = Tooltip()
 var m = Menu()
 setCurrentDir(getHomeDir())
 
-proc clearBgImg(w: ptr Widget)
-proc updateWidget(w: ptr Widget)
+# Forward Declarations
+proc clearBgImg(w: Widget)
+proc updateWidget(w: Widget)
 proc updateTooltip(tooltip: ptr Tooltip)
 proc createPopup(w: Widget, data: pointer)
 
@@ -492,32 +506,33 @@ proc main() =
         case widget.widgetType
         of WidgetType.clock:
           if sigClock in signals:
-            clearBgImg(addr widget)
-            drawClockImg(addr widget)
-            updateWidget(addr widget)
+            clearBgImg(widget)
+            drawClockImg(widget)
+            updateWidget(widget)
             surfaceDamaged = true
         of WidgetType.volume:
           if sigVolume in signals:
-            clearBgImg(addr widget)
-            drawVolImg(addr widget)
-            updateWidget(addr widget)
+            clearBgImg(widget)
+            drawVolImg(widget)
+            updateWidget(widget)
             surfaceDamaged = true
         of WidgetType.desktop:
           if sigDesktop in signals:
-            clearBgImg(addr widget)
-            drawDesktopImg(addr widget, 0)
-            updateWidget(addr widget)
+            clearBgImg(widget)
+            drawDesktopImg(widget, 0)
+            updateWidget(widget)
             surfaceDamaged = true
         of WidgetType.cpu:
           if sigStats in signals:
-            if drawCpuImg(addr widget):
-              updateWidget(addr widget)
+            if drawCpuImg(widget):
+              updateWidget(widget)
               surfaceDamaged = true
         of WidgetType.mem:
           if sigStats in signals:
-            if drawMemImg(addr widget):
-              updateWidget(addr widget)
+            if drawMemImg(widget):
+              updateWidget(widget)
               surfaceDamaged = true
+
         else: discard
 
       # Commit Wayland Surface
@@ -541,7 +556,7 @@ when isMainModule:
   setControlCHook(cleanup)
 
   if paramCount() > 2:
-    echo "Error: Too many paramters entered"
+    echo "Error: Too many parameters entered"
     quit(1)
   else:
     p.config = parseArgs()

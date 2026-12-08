@@ -122,9 +122,9 @@ proc onWsEventDone(data: pointer, manager: ptr ext_workspace_manager_v1) {.cdecl
   p.surface.wl_surface_attach(p.buffer, 0, 0)
   for widget in widgets:
     if widget.widgetType == WidgetType.desktop:
-      clearBgImg(addr widget)
-      drawDesktopImg(addr widget, getCurrentWS())
-      updateWidget(addr widget)
+      clearBgImg(widget)
+      drawDesktopImg(widget, getCurrentWS())
+      updateWidget(widget)
   p.surface.wl_surface_commit()
 
 # Triggered when the compositor destroys the manager instance

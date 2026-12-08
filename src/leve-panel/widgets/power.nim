@@ -5,11 +5,11 @@
 #
 # ========================================================================================
 
-proc onPowerBtn(data: pointer, item: PanelItem) =
+proc onPowerBtn(w: Widget, item: PanelItem) =
   debug "power off menu "
   exec(item)
 
-proc drawPowerImg(w: ptr Widget) =
+proc drawPowerImg(w: Widget) =
   let iconSize = if p.iconSize > 24:
     p.iconSize - 6
   else:
@@ -49,7 +49,7 @@ proc newPowerWidget(item: PanelItem, pos: float32): Widget =
   let img = newImage(p.size, p.size)
 
   # Create callbacks
-  let click: CallBack = (Event.click_l, proc(data: pointer) = onPowerBtn(data, item))
+  let click: CallBack = (Event.click_l, proc(w: Widget) = onPowerBtn(w, item))
   let callBacks: seq[CallBack] = @[click]
 
   # Create widget
@@ -61,6 +61,6 @@ proc newPowerWidget(item: PanelItem, pos: float32): Widget =
     callBacks: callBacks,
   )
 
-  drawPowerImg(addr widget)
+  drawPowerImg(widget)
 
   return widget

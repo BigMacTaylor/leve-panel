@@ -77,7 +77,7 @@ proc roundBgCorners(ctx: Context, side: Side, width, height: int32) =
   ctx.fillStyle = p.color
   ctx.fill()
 
-proc clearBgImg(w: ptr Widget) =
+proc clearBgImg(w: Widget) =
   let ctx = w.img.newContext()
 
   # Draw widget background
@@ -91,7 +91,7 @@ proc clearBgImg(w: ptr Widget) =
 #                                    Update Widgets
 # ----------------------------------------------------------------------------------------
 
-proc updateWidget(w: ptr Widget) =
+proc updateWidget(w: Widget) =
   let width = int32(w.endPos[0] - w.startPos[0])
   let height = int32(w.endPos[1] - w.startPos[1])
 

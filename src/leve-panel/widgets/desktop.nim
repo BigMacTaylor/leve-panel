@@ -5,7 +5,7 @@
 #
 # ========================================================================================
 
-proc desktopNumImg(w: ptr Widget, curWS: int) =
+proc desktopNumImg(w: Widget, curWS: int) =
   let text = $getCurrentWS()
   font.size = 15
   font.paint.color = color(1, 1, 1) # White
@@ -25,7 +25,7 @@ proc desktopNumImg(w: ptr Widget, curWS: int) =
 #                                    Dots
 # ----------------------------------------------------------------------------------------
 
-proc hDesktopDotImg(w: ptr Widget, curWS: int) =
+proc hDesktopDotImg(w: Widget, curWS: int) =
   let panelSize = int32(p.size)
   let centerX = panelSize * 2
   let radius = panelSize div 10
@@ -75,7 +75,7 @@ proc hDesktopDotImg(w: ptr Widget, curWS: int) =
         float32(currentRadius)
       ))
 
-proc vDesktopDotImg(w: ptr Widget, curWS: int) =
+proc vDesktopDotImg(w: Widget, curWS: int) =
   let panelSize = int32(p.size)
   let centerY = panelSize * 2
   let radius = panelSize div 10
@@ -128,7 +128,7 @@ proc vDesktopDotImg(w: ptr Widget, curWS: int) =
 #                                    Pills
 # ----------------------------------------------------------------------------------------
 
-proc hDesktopPillImg(w: ptr Widget, curWS: int) =
+proc hDesktopPillImg(w: Widget, curWS: int) =
   let totalWidth = int32(w.img.width)
   let totalHeight = int32(w.img.height)
   let ctx = w.img.newContext()
@@ -206,7 +206,7 @@ proc hDesktopPillImg(w: ptr Widget, curWS: int) =
 
       btnPosX += btnWidth + btnSpace
 
-proc vDesktopPillImg(w: ptr Widget, curWS: int) =
+proc vDesktopPillImg(w: Widget, curWS: int) =
   let totalWidth = int32(w.img.width)
   let totalHeight = int32(w.img.height)
   let ctx = w.img.newContext()
@@ -288,7 +288,7 @@ proc vDesktopPillImg(w: ptr Widget, curWS: int) =
 #                                    Numbers
 # ----------------------------------------------------------------------------------------
 
-proc hDesktopNumbersImg(w: ptr Widget, curWS: int) =
+proc hDesktopNumbersImg(w: Widget, curWS: int) =
   let totalWidth = int32(w.img.width)
   let totalHeight = int32(w.img.height)
   font.size = 15
@@ -351,7 +351,7 @@ proc hDesktopNumbersImg(w: ptr Widget, curWS: int) =
 
       btnPosX += textWidth + btnSpace
 
-proc vDesktopNumbersImg(w: ptr Widget, curWS: int) =
+proc vDesktopNumbersImg(w: Widget, curWS: int) =
   let totalWidth = int32(w.img.width)
   let totalHeight = int32(w.img.height)
   font.size = 15
@@ -418,7 +418,7 @@ proc vDesktopNumbersImg(w: ptr Widget, curWS: int) =
 #                                    Classic
 # ----------------------------------------------------------------------------------------
 
-proc hDesktopClassicImg(w: ptr Widget, curWS: int) =
+proc hDesktopClassicImg(w: Widget, curWS: int) =
   let totalWidth = int32(w.img.width)
   let totalHeight = int32(w.img.height)
   font.size = 14
@@ -481,7 +481,7 @@ proc hDesktopClassicImg(w: ptr Widget, curWS: int) =
   font.paint.color = color(1, 1, 1)
   w.img.fillText(layout, translate(vec2(0, 0)))
 
-proc vDesktopClassicImg(w: ptr Widget, curWS: int) =
+proc vDesktopClassicImg(w: Widget, curWS: int) =
   let totalWidth = int32(w.img.width)
   let totalHeight = int32(w.img.height)
   font.size = 14
@@ -553,11 +553,7 @@ proc vDesktopClassicImg(w: ptr Widget, curWS: int) =
 #                                    Callbacks
 # ----------------------------------------------------------------------------------------
 
-proc onWsSwitcher(data: pointer, item: PanelItem) =
-  if data == nil: return
-  let w = cast[ptr Widget](data)
-  #TODO let w = cast[Widget](data)
-
+proc onWsSwitcher(w: Widget, item: PanelItem) =
   let boxStartX = w.startPos[0]
   let boxStartY = w.startPos[1]
   let currentX = int32(pointerState.x)
@@ -639,7 +635,7 @@ proc newDesktopWidget(item: PanelItem, pos: float32): Widget =
 
   # Create callbacks
   var callBacks: seq[CallBack] = @[]
-  let gotoWS: CallBack = (Event.click_l, proc(data: pointer) = onWsSwitcher(data, item))
+  let gotoWS: CallBack = (Event.click_l, proc(w: Widget) = onWsSwitcher(w, item))
   callBacks.add(gotoWS)
 
   # Create widget
@@ -651,6 +647,6 @@ proc newDesktopWidget(item: PanelItem, pos: float32): Widget =
     callBacks: callBacks,
   )
 
-  drawDesktopImg(addr widget, getCurrentWS())
+  drawDesktopImg(widget, getCurrentWS())
 
   return widget
