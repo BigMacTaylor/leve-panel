@@ -82,7 +82,9 @@ proc checkVolStatus() =
 #                                    Draw Image
 # ----------------------------------------------------------------------------------------
 
-proc drawVolImg(w: Widget) =
+proc drawVolImg*(w: Widget): bool {.nimcall.} =
+  clearBgImg(w)
+
   let iconSize =
     if p.iconSize > 24:
       p.iconSize - 4
@@ -105,13 +107,15 @@ proc drawVolImg(w: Widget) =
   let sizedIcon = icon.resize(iconSize, iconSize)
   w.img.draw(sizedIcon, translate(vec2(padding.float32, padding.float32)))
 
+  return true
+
 # ----------------------------------------------------------------------------------------
 #                                    Callbacks
 # ----------------------------------------------------------------------------------------
 
 proc onVolClick(w: Widget, item: PanelItem) =
   debug "open volume control"
-  exec(item)
+  #exec(item)
 
 proc onMute(w: Widget) =
   debug "on mute"
@@ -135,7 +139,7 @@ proc onMute(w: Widget) =
 
   p.surface.wl_surface_attach(p.buffer, 0, 0)
   clearBgImg(w)
-  drawVolImg(w)
+  discard drawVolImg(w)
   updateWidget(w)
   p.surface.wl_surface_commit()
 
@@ -177,7 +181,7 @@ proc volUp(w: Widget) =
 
   p.surface.wl_surface_attach(p.buffer, 0, 0)
   clearBgImg(w)
-  drawVolImg(w)
+  discard drawVolImg(w)
   updateWidget(w)
   p.surface.wl_surface_commit()
 
@@ -211,51 +215,6 @@ proc volDown(w: Widget) =
 
   p.surface.wl_surface_attach(p.buffer, 0, 0)
   clearBgImg(w)
-  drawVolImg(w)
+  discard drawVolImg(w)
   updateWidget(w)
   p.surface.wl_surface_commit()
-
-# ----------------------------------------------------------------------------------------
-#                                    Create Widget
-# ----------------------------------------------------------------------------------------
-
-proc newVolWidget(item: PanelItem, pos: float32): Widget =
-  let startPos: array[2, int] =
-    if p.pos == top or p.pos == bottom:
-      [int(pos), 0]
-    else:
-      [0, int(pos)]
-
-  let endPos: array[2, int] =
-    if p.pos == top or p.pos == bottom:
-      [int(pos) + int(p.size), int(p.size)]
-    else:
-      [int(p.size), int(pos) + int(p.size)]
-
-  # Create Image
-  let img = newImage(p.size, p.size)
-
-  # Create callbacks
-  var callBacks: seq[CallBack] = @[]
-  if getSinkStatus():
-    let click: CallBack = (Event.click_m, proc(w: Widget) = onVolClick(w, item))
-    callBacks.add(click)
-    let mute: CallBack = (Event.click_l, onMute)
-    callBacks.add(mute)
-    let scrollUp: CallBack = (Event.scroll_up, volUp)
-    callBacks.add(scrollUp)
-    let scrollDown: CallBack = (Event.scroll_down, volDown)
-    callBacks.add(scrollDown)
-
-  # Create widget
-  var widget: Widget = Widget(
-    widgetType: volume,
-    startPos: startPos,
-    endPos: endPos,
-    img: img,
-    callBacks: callBacks,
-  )
-
-  drawVolImg(widget)
-
-  return widget

@@ -99,11 +99,6 @@ proc getActiveInterfaceType(): string =
   except: discard
   return "disconnected"
 
-
-
-
-
-
 proc getNetworkState(quality: int, netType: string): WidgetState =
   if netType == "ethernet": return WidgetState.special
   if quality == -1 or netType == "disconnected": return WidgetState.off
@@ -118,10 +113,6 @@ proc formatNetData(bytes: int64): string =
   elif fBytes < 1073741824.0: return &"{(fBytes / 1048576.0):.2f} MiB"
   else: return &"{(fBytes / 1073741824.0):.2f} GiB"
 
-
-
-
-
 proc formatNetSpeed(bytes: int64): string =
   if bytes < 1024:
     return &"{int(bytes)} B"
@@ -134,14 +125,6 @@ proc formatNetSpeed(bytes: int64): string =
   let mib = kib / 1024.0
   if mib >= 100.0: return &"{int(mib)} M"
   else: return &"{mib:.1f} M"
-
-
-
-
-
-
-
-
 
 proc getNetSpeed(): NetBytes =
   try:
@@ -157,10 +140,6 @@ proc getNetSpeed(): NetBytes =
     lastNetBytes = current
   except Exception as e:
     echo "Error processing speed text: ", e.msg
-
-
-
-
 
 proc getNetworkTT(): string =
   let speed = getNetSpeed()
@@ -185,15 +164,11 @@ proc getNetworkTT(): string =
     "\nTotal Up: " & formatNetData(totalNetBytes.tx) & 
     statusText
 
-proc onNetBtn(w: Widget, item: PanelItem) =
-  debug "open network manager tool"
-  exec(item)
-
 # ----------------------------------------------------------------------------------------
 #                                    Draw Image
 # ----------------------------------------------------------------------------------------
 
-proc drawNetImg(w: Widget): bool =
+proc drawNetImg*(w: Widget): bool {.nimcall.} =
   ## Draws the widget image and returns true, false if no redraw required.
   if currentNetStyle == modern:
     let netType = getActiveInterfaceType()
@@ -236,42 +211,3 @@ proc drawNetImg(w: Widget): bool =
     let layout = font.typeset(text, bounds = vec2(w.img.width.float, w.img.height.float), hAlign = CenterAlign, vAlign = MiddleAlign)
     w.img.fillText(layout, translate(vec2(0, 0)))
     return true
-
-# ----------------------------------------------------------------------------------------
-#                                    Create Widget
-# ----------------------------------------------------------------------------------------
-
-proc newNetWidget(item: PanelItem, pos: float32): Widget =
-  currentNetStyle = item.style
-  
-  let startPos: array[2, int] =
-    if p.pos == top or p.pos == bottom:
-      [int(pos), 0]
-    else:
-      [0, int(pos)]
-
-  let endPos: array[2, int] =
-    if p.pos == top or p.pos == bottom:
-      [int(pos) + int(p.size), int(p.size)]
-    else:
-      [int(p.size), int(pos) + int(p.size)]
-
-  # Create Image
-  let img = newImage(p.size, p.size)
-
-  # Create callbacks
-  let click: CallBack = (Event.click_l, proc(w: Widget) = onNetBtn(w, item))
-  let callBacks: seq[CallBack] = @[click]
-
-  # Create widget
-  let widget: Widget = Widget(
-    widgetType: network,
-    startPos: startPos,
-    endPos: endPos,
-    img: img,
-    callBacks: callBacks,
-  )
-
-  discard drawNetImg(widget)
-
-  return widget

@@ -24,17 +24,15 @@ proc getDateTime(): string =
 
   return time & "\n" & date
 
-proc onClock(w: Widget, item: PanelItem) =
-  debug "open clock widget"
-  exec(item)
+proc drawClockImg*(w: Widget): bool {.nimcall.} =
+  let isModern = w.style == modern
+  let text = if isModern: getDateTime() else: getTime()
 
-proc drawClockImg(w: Widget) =
-  let text = if useDateTime:
-      font.size = 15; getDateTime()
-    else:
-      font.size = 18; getTime()
+  # Clear background before redraw
+  clearBgImg(w)
 
-  font.paint.color = color(1, 1, 1) # White
+  font.size = if isModern: 15 else: 18
+  font.paint.color = color(1, 1, 1)
 
   # Center text both horizontally and vertically
   let layout = font.typeset(
@@ -47,41 +45,4 @@ proc drawClockImg(w: Widget) =
   # Draw the text within the specified bounds, centered
   w.img.fillText(layout, translate(vec2(0, 0)))
 
-proc newClockWidget(item: PanelItem, pos: float32): Widget =
-  let startPos: array[2, int] =
-    if p.pos == top or p.pos == bottom:
-      [int(pos), 0]
-    else:
-      [0, int(pos)]
-
-  let endPos: array[2, int] =
-    if p.pos == top or p.pos == bottom:
-      [int(pos) + (2 * p.size), int(p.size)]
-    else:
-      [int(p.size), int(pos) + (2 * p.size)]
-
-  useDateTime = (item.style == modern)
-
-  # Create Image
-  let img = 
-    if p.pos == top or p.pos == bottom:
-      newImage(p.size * 2, p.size)
-    else:
-      newImage(p.size, p.size * 2)
-
-  # Create callbacks
-  let click: CallBack = (Event.click_l, proc(w: Widget) = onClock(w, item))
-  let callBacks: seq[CallBack] = @[click]
-
-  # Create widget
-  let widget: Widget = Widget(
-    widgetType: clock,
-    startPos: startPos,
-    endPos: endPos,
-    img: img,
-    callBacks: callBacks,
-  )
-
-  drawClockImg(widget)
-
-  return widget
+  return true

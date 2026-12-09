@@ -89,61 +89,6 @@ proc clearBgImg(w: Widget) =
     ctx.roundBgCorners(w.roundedSide, w.img.width.int32, w.img.height.int32)
 
 # ----------------------------------------------------------------------------------------
-#                                    Update Widgets
-# ----------------------------------------------------------------------------------------
-
-proc updateWidget(w: Widget) =
-  let width = int32(w.endPos[0] - w.startPos[0])
-  let height = int32(w.endPos[1] - w.startPos[1])
-
-  # Copy new image to image data
-  let panelStride = p.width
-  var panelRowStart = w.startPos[1] * panelStride + w.startPos[0]
-  var widgetRowStart = 0
-  let rowBytes = width * 4
-
-  for i in 0 ..< height:
-    copyMem(
-      p.pixelData[panelRowStart].addr,
-      w.img.data[widgetRowStart].addr, 
-      rowBytes
-    )
-    panelRowStart += panelStride
-    widgetRowStart += width
-
-  # Damage Surface
-  p.surface.wl_surface_damage(int32(w.startPos[0]), int32(w.startPos[1]), width, height)
-
-# ----------------------------------------------------------------------------------------
-#                                    Create Widgets
-# ----------------------------------------------------------------------------------------
-
-proc createWidget(item: PanelItem, pos: float32): Widget =
-  var widget: Widget
-
-  case item.widget
-  of WidgetType.favorite:
-    widget = newFavWidget(item, pos)
-  of WidgetType.clock:
-    widget = newClockWidget(item, pos)
-  of WidgetType.volume:
-    widget = newVolWidget(item, pos)
-  of WidgetType.menu:
-    widget = newMenuWidget(item, pos)
-  of WidgetType.power:
-    widget = newPowerWidget(item, pos)
-  of WidgetType.desktop:
-    widget = newDesktopWidget(item, pos)
-  of WidgetType.cpu:
-    widget = newCpuWidget(item, pos)
-  of WidgetType.mem:
-    widget = newMemWidget(item, pos)
-  of WidgetType.network:
-    widget = newNetWidget(item, pos)
-
-  return widget
-
-# ----------------------------------------------------------------------------------------
 #                                    Draw Panel
 # ----------------------------------------------------------------------------------------
 

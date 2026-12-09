@@ -101,7 +101,7 @@ proc getStateIconPath(subsystem: string, state: WidgetState): string =
   result = getConfigDir() / "icons" / iconName
   if not fileExists(result):
     result = "/usr/share/leve-panel/icons" / iconName
-
+#[
 proc exec(data: PanelItem) =
   var cmd = data.exec
 
@@ -123,28 +123,25 @@ proc exec(data: PanelItem) =
     cmd = "foot " & cmd
 
   discard execShellCmd(cmd & " &")
+]#
 
-proc onFavClick(w: Widget, item: PanelItem) =
-  debug "fav click"
-  exec(item)
-
-proc drawFavImg(w: ptr Widget, fav: PanelItem) =
+proc drawFavImg*(w: Widget, iconPath: string): bool {.nimcall.} =
   let padding = (p.size - p.iconSize) / 2
 
   # Load Icon
   var icon: Image
-  if fav.icon.endsWith(".png"):
-    echo "Load icon: ", fav.icon
+  if iconPath.endsWith(".png"):
+    echo "Load icon: ", iconPath
     icon = try:
-      readImage(fav.icon)
+      readImage(iconPath)
     except:
       echo "Error: Icon not found"
       notFoundIcon()
-  elif fav.icon.endsWith(".svg"):
-    echo "Load icon: ", fav.icon
+  elif iconPath.endsWith(".svg"):
+    echo "Load icon: ", iconPath
     echo "svg block"
     icon = try:
-      readImage(fav.icon)
+      readImage(iconPath)
     except:
       echo "Error: Icon not found"
       notFoundIcon()
@@ -164,35 +161,4 @@ proc drawFavImg(w: ptr Widget, fav: PanelItem) =
   let sizedIcon = icon.resize(p.iconSize, p.iconSize)
   w.img.draw(sizedIcon, translate(vec2(padding.float32, padding.float32)))
 
-proc newFavWidget(item: PanelItem, pos: float32): Widget =
-  let startPos: array[2, int] =
-    if p.pos == top or p.pos == bottom:
-      [int(pos), 0]
-    else:
-      [0, int(pos)]
-
-  let endPos: array[2, int] =
-    if p.pos == top or p.pos == bottom:
-      [int(pos) + int(p.size), int(p.size)]
-    else:
-      [int(p.size), int(pos) + int(p.size)]
-
-  # Create Image
-  let img = newImage(p.size, p.size)
-
-  # Create callbacks
-  let click: CallBack = (Event.click_l, proc(w: Widget) = onFavClick(w, item))
-  let callBacks: seq[CallBack] = @[click]
-
-  # Create widget
-  let widget: Widget = Widget(
-    widgetType: favorite,
-    startPos: startPos,
-    endPos: endPos,
-    img: img,
-    callBacks: callBacks,
-  )
-
-  drawFavImg(addr widget, item)
-
-  return widget
+  return true

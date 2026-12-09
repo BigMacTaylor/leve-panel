@@ -19,8 +19,7 @@ proc getCpuTime(): CpuTime =
 
   # The first line starts with "cpu " followed by the metrics
   let fields = firstLine.splitWhitespace()
-  if fields.len < 9 or fields[0] != "cpu":
-    raise newException(ValueError, "Failed to parse /proc/stat")
+  if fields.len < 9 or fields[0] != "cpu": return
 
   result.user    = parseInt(fields[1])
   result.nice    = parseInt(fields[2])
@@ -68,16 +67,9 @@ proc getCpuText(): string =
 
   return "CPU\n" & "\xA0\xA0" & $num & "%"
 
-proc onCpuBtn(w: Widget, item: PanelItem) =
-  debug "open btop"
-  exec(item)
-
-proc drawCpuImg(w: Widget): bool =
+proc drawCpuImg*(w: Widget): bool {.nimcall.} =
   let text = getCpuText()
-
-  if text == cpuText and w.img != nil:
-    return false
-
+  if text == cpuText: return false
   cpuText = text
 
   # Clear background before redraw
@@ -96,37 +88,5 @@ proc drawCpuImg(w: Widget): bool =
 
   # Draw the text within the specified bounds, centered
   w.img.fillText(layout, translate(vec2(0, 0)))
+
   return true
-
-proc newCpuWidget(item: PanelItem, pos: float32): Widget =
-  let startPos: array[2, int] =
-    if p.pos == top or p.pos == bottom:
-      [int(pos), 0]
-    else:
-      [0, int(pos)]
-
-  let endPos: array[2, int] =
-    if p.pos == top or p.pos == bottom:
-      [int(pos) + int(p.size), int(p.size)]
-    else:
-      [int(p.size), int(pos) + int(p.size)]
-
-  # Create Image
-  let img = newImage(p.size, p.size)
-
-  # Create callbacks
-  let click: CallBack = (Event.click_l, proc(w: Widget) = onCpuBtn(w, item))
-  let callBacks: seq[CallBack] = @[click]
-
-  # Create widget
-  var widget: Widget = Widget(
-    widgetType: cpu,
-    startPos: startPos,
-    endPos: endPos,
-    img: img,
-    callBacks: callBacks,
-  )
-
-  discard drawCpuImg(widget)
-
-  return widget

@@ -5,11 +5,9 @@
 #
 # ========================================================================================
 
-type
-  MemStats = object
-    totalKb: int
-    availableKb: int
-    usedPercent: float
+type MemStats = object
+  totalKb, availableKb: int
+  usedPercent: float
 
 var memText = ""
 
@@ -43,16 +41,9 @@ proc getMemText(): string =
 
   return "Mem\n" & "\xA0\xA0" & $num & "%"
 
-proc onMemBtn(w: Widget, item: PanelItem) =
-  debug "open btop "
-  exec(item)
-
-proc drawMemImg(w: Widget): bool =
+proc drawMemImg*(w: Widget): bool {.nimcall.} =
   let text = getMemText()
-
-  if text == memText and w.img != nil:
-    return false
-
+  if text == memText: return false
   memText = text
 
   # Clear background before redraw
@@ -71,37 +62,5 @@ proc drawMemImg(w: Widget): bool =
 
   # Draw the text within the specified bounds, centered
   w.img.fillText(layout, translate(vec2(0, 0)))
+
   return true
-
-proc newMemWidget(item: PanelItem, pos: float32): Widget =
-  let startPos: array[2, int] =
-    if p.pos == top or p.pos == bottom:
-      [int(pos), 0]
-    else:
-      [0, int(pos)]
-
-  let endPos: array[2, int] =
-    if p.pos == top or p.pos == bottom:
-      [int(pos) + int(p.size), int(p.size)]
-    else:
-      [int(p.size), int(pos) + int(p.size)]
-
-  # Create Image
-  let img = newImage(p.size, p.size)
-
-  # Create callbacks
-  let click: CallBack = (Event.click_l, proc(w: Widget) = onMemBtn(w, item))
-  let callBacks: seq[CallBack] = @[click]
-
-  # Create widget
-  var widget: Widget = Widget(
-    widgetType: mem,
-    startPos: startPos,
-    endPos: endPos,
-    img: img,
-    callBacks: callBacks,
-  )
-
-  discard drawMemImg(widget)
-
-  return widget

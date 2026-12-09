@@ -5,11 +5,7 @@
 #
 # ========================================================================================
 
-proc onMenuBtn(w: Widget, item: PanelItem) =
-  debug "open menu"
-  exec(item)
-
-proc drawMenuImg(w: Widget) =
+proc drawMenuImg*(w: Widget): bool {.nimcall.} =
   let iconSize = if p.iconSize > 24:
     p.iconSize - 4
   else:
@@ -19,6 +15,9 @@ proc drawMenuImg(w: Widget) =
   var iconPath = getConfigDir() / "icons" / "menu.png"
   if not fileExists(iconPath):
     iconPath = "/usr/share/leve-panel/icons/menu.png"
+
+  # Clear background before redraw
+  clearBgImg(w)
 
   # Load Icon
   echo "Load icon: ", iconPath
@@ -35,35 +34,4 @@ proc drawMenuImg(w: Widget) =
   let sizedIcon = icon.resize(iconSize, iconSize)
   w.img.draw(sizedIcon, translate(vec2(padding.float32, padding.float32)))
 
-proc newMenuWidget(item: PanelItem, pos: float32): Widget =
-  let startPos: array[2, int] =
-    if p.pos == top or p.pos == bottom:
-      [int(pos), 0]
-    else:
-      [0, int(pos)]
-
-  let endPos: array[2, int] =
-    if p.pos == top or p.pos == bottom:
-      [int(pos) + int(p.size), int(p.size)]
-    else:
-      [int(p.size), int(pos) + int(p.size)]
-
-  # Create Image
-  let img = newImage(p.size, p.size)
-
-  # Create callbacks
-  let click: CallBack = (Event.click_l, proc(w: Widget) = onMenuBtn(w, item))
-  let callBacks: seq[CallBack] = @[click]
-
-  # Create widget
-  var widget: Widget = Widget(
-    widgetType: menu,
-    startPos: startPos,
-    endPos: endPos,
-    img: img,
-    callBacks: callBacks,
-  )
-
-  drawMenuImg(widget)
-
-  return widget
+  return true
