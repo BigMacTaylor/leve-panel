@@ -25,22 +25,26 @@ scroll_down = "swaymsg workspace next"
 # Widgets appear left to right
 [[Left]]
 widget = "menu"
-exec = "griddle"
+click_l = "griddle"
+#click_r = "echo click_right"
+#click_m = "echo click_middle"
+#scroll_up = "echo scroll_up"
+#scroll_down = "echo scroll_down"
 
 [[Left]]
 widget = "favorite"
 icon = "folder-blue.png"
-exec = "pcmanfm"
+click_l = "pcmanfm"
 
 [[Left]]
 widget = "favorite"
 icon = "terminal.png"
-exec = "foot"
+click_l = "foot"
 
 [[Left]]
 widget = "favorite"
 icon = "google-chrome.png"
-exec = "google-chrome"
+click_l = "google-chrome"
 
 
 # Center Widgets
@@ -53,23 +57,26 @@ style = "dots" # "classic", "modern", "number", "dots", "pills"
 # are added from right to left
 [[Right]]
 widget = "power"
-exec = "wlogout"
+click_l = "wlogout"
 
 [[Right]]
 widget = "clock"
 style = "modern" # "classic", "modern" -shows date and time
-exec = "gsimplecal"
+click_l = "gsimplecal"
 
 [[Right]]
 widget = "mem"
-exec = "btop"
-terminal = true
+click_l = "foot btop" # use terminal to launch cli apps
 
 [[Right]]
 widget = "cpu"
-exec = "btop"
-terminal = true
+click_l = "$TERMINAL btop" # can use '$TERMINAL' if var is set
 
 [[Right]]
 widget = "volume"
-exec = "pavucontrol"
+click_m = "pavucontrol" # 'click_l' is hardcoded to mute
+
+[[Right]]
+widget = "network"
+style = "modern" # "classic", "modern"
+click_l = "foot nmtui"
