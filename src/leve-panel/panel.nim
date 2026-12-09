@@ -127,7 +127,7 @@ proc drawPanelImg(panel: ptr Panel): Image =
   var endWidget = true
   var pos: float32 = 0
   debug "get left items"
-  let leftItems = panel.getItems("Left")
+  let leftItems = panel.config.getItems("Left")
   for item in leftItems:
     var widget: Widget = createWidget(item, pos)
 
@@ -155,7 +155,7 @@ proc drawPanelImg(panel: ptr Panel): Image =
   # Get pos for Center Items
   var centerItemsSize = 0
   debug "get center items"
-  let centerItems = panel.getItems("Center")
+  let centerItems = panel.config.getItems("Center")
   for item in centerItems:
     if item.widget == WidgetType.clock:
       centerItemsSize = centerItemsSize + (2 * p.size)
@@ -196,7 +196,7 @@ proc drawPanelImg(panel: ptr Panel): Image =
   # Add Right Widgets
   endWidget = true
   debug "get right items"
-  let rightItems = panel.getItems("Right")
+  let rightItems = panel.config.getItems("Right")
   for item in rightItems:
     if item.widget == WidgetType.clock:
       pos = pos - float32(p.size)

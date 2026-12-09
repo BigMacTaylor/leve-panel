@@ -64,10 +64,19 @@ proc getFontPath(): string =
 var font = try: readFont(getFontPath())
   except: quit("Error: Could not find valid font \n")
 
-proc getItems(p: ptr Panel, key: string): seq[PanelItem] =
+proc runConfigCommand*(w: Widget, event: Event) {.nimcall.} =
+  let cmd = w.commands[event]
+  if cmd == "": return
+
+  # Strip away trailing % placeholders
+  var runCmd = if '%' in cmd: cmd.split('%')[0] else: cmd
+
+  discard execShellCmd(runCmd & " &")
+
+proc getItems(panelPath: string, key: string): seq[PanelItem] =
   let config =
     try:
-      parseFile(p.config)
+      parseFile(panelPath)
     except:
       return
 
@@ -75,8 +84,7 @@ proc getItems(p: ptr Panel, key: string): seq[PanelItem] =
     return
 
   let elements = config[key].getElems()
-  var items: seq[PanelItem]
-
+  
   for elem in elements:
     var item: PanelItem
     if elem.hasKey("widget"):
@@ -89,14 +97,27 @@ proc getItems(p: ptr Panel, key: string): seq[PanelItem] =
       except: discard
     if elem.hasKey("icon"):
       item.icon = getIconPath(elem["icon"].getStr())
+#[
     if elem.hasKey("exec"):
       item.exec = elem["exec"].getStr()
     if elem.hasKey("terminal"):
-      item.terminal = elem["terminal"].getBool()
+      if elem["terminal"].getBool() and item.exec.len > 0:
+        let terminal = getEnv("TERMINAL", "foot")
+        item.exec = terminal & " -e " & item.exec
+]#
 
-    items.add(item)
+    for key, value in elem.tableVal:
+      if key.startsWith("click_") or key.startsWith("scroll_"):
+        try:
+          let eventType = parseEnum[Event](key)
+          let cmdStr = value.getStr()
+          if cmdStr != "":
+            item.commands[eventType] = cmdStr
+            debug "Cached config event [", eventType, "] to PanelItem: ", cmdStr
+        except ValueError:
+          discard
 
-  return items
+    result.add(item)
 
 proc checkElems(elements: seq[TomlValueRef]) =
   for elem in elements:
