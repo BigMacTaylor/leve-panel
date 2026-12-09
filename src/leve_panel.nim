@@ -221,8 +221,6 @@ template debug(args: varargs[untyped]) =
     system.debugEcho(args)
 
 var useSwayIPC = false
-var useDateTime = false
-var drawDesktopImg: imgProc
 var widgets: seq[Widget] = @[]
 var workspaces: seq[WorkspaceData] = @[]
 var displayInfo = DisplayInfo(name: "Unknown")
@@ -238,6 +236,7 @@ proc clearBgImg(w: Widget)
 proc updateWidget(w: Widget)
 proc updateTooltip(tooltip: ptr Tooltip)
 proc createPopup(w: Widget, data: pointer)
+func getBtnIndex*(w: Widget, x, y: int32): int {.inline.}
 
 include "leve-panel"/[config, arg_parse, output, buffer, workspaces, sway]
 include "leve-panel"/"widgets"/[favorites, clock, volume, menu, power, desktop, cpu, mem, network]

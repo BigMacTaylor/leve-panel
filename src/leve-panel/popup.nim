@@ -20,6 +20,7 @@ proc popupConfigure(
 
 proc destroyPopup(data: pointer) =
   let popup = cast[ptr PopupSurface](data)
+  if popup.isNil: return
 
   echo "Destroy popup"
   if popup.xdgPopup != nil:
@@ -39,12 +40,10 @@ proc destroyPopup(data: pointer) =
 
 proc popupClose(data: pointer, popup: ptr xdg_shell.xdg_popup) {.cdecl.} =
   # Handle when the compositor requests the popup to close (e.g., click away)
-  echo "Popup dismissed"
-  let popup = cast[ptr PopupSurface](data)
-  #popup.xdg_popup_destroy()
-  popup.destroyPopup()
+  echo "Popup dismissed by compositor"
+  destroyPopup(data)
 
-let popupListener = xdg_popup_listener(
+const popupListener = xdg_popup_listener(
   configure: popupConfigure,
   popup_done: popupClose
 )
@@ -60,6 +59,8 @@ proc handleXdgSurfaceConfigure(
 
   # Render framebuffer
   let popup = cast[ptr PopupSurface](data)
+  if popup.isNil: return
+
   let img = if popup of Tooltip:
     newTooltipImg(cast[ptr Tooltip](data))
   else:
@@ -70,13 +71,19 @@ proc handleXdgSurfaceConfigure(
   popup.surface.wl_surface_attach(buffer, 0, 0)
   popup.surface.wl_surface_commit()
 
-let xdgSurfaceListener = xdgSurfaceListener(
+const xdgSurfaceListener = xdgSurfaceListener(
   configure: handleXdgSurfaceConfigure
 )
 
 proc createPopup(w: Widget, data: pointer) =
   echo "create popup"
   let popup = cast[ptr PopupSurface](data)
+  if popup.isNil or w.buttons.len == 0: return
+
+  # Get the main button position
+  let mainBox = w.buttons[0]
+  let width = mainBox.xEnd - mainBox.xStart
+  let height = mainBox.yEnd - mainBox.yStart
 
   # Create a wl surface for the tooltip
   popup.surface = s.compositor.wl_compositor_create_surface()
@@ -89,10 +96,10 @@ proc createPopup(w: Widget, data: pointer) =
   positioner.xdg_positioner_set_size(popup.width, popup.height)
   #positioner.xdg_positioner_set_anchor_rect(x, y, width, height)
   positioner.xdg_positioner_set_anchor_rect(
-    int32(w.startPos[0]),
-    int32(w.startPos[1]),
-    int32(w.endPos[0] - w.startPos[0]),
-    int32(w.endPos[1] - w.startPos[1]),
+    mainBox.xStart,
+    mainBox.yStart,
+    width,
+    height,
   )
   #positioner.xdg_positioner_set_offset(0, 5)
   positioner.xdg_positioner_set_anchor(XDG_POSITIONER_ANCHOR_TOP.uint32) 
@@ -123,6 +130,6 @@ proc createPopup(w: Widget, data: pointer) =
 proc onPing(data: pointer, xdg_wm_base: ptr xdg_wm_base, serial: uint32) {.cdecl.} =
   echo "Pong"
 
-let xdgBaseListener = xdg_wm_base_listener(
+const xdgBaseListener = xdg_wm_base_listener(
   ping: onPing
 )

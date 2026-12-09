@@ -5,20 +5,38 @@
 #
 # ========================================================================================
 
+var lastScrollTime = getMonoTime()
+var lastPopupTime = getMonoTime()
+
 func fixedToDouble(f: wl_fixed): float =
   return float(f / 256)
 
-func isWithin(w: Widget, x, y: int): bool =
-  x >= w.startPos[0] and x <= w.endPos[0] and
-  y >= w.startPos[1] and y <= w.endPos[1]
+func fixedToInt*(f: wl_fixed): int32 {.inline.} =
+  return int32(f) div 256
+
+func isWithin*(btn: Button, x, y: int32): bool {.inline.} =
+  x >= btn.xStart and x <= btn.xEnd and
+  y >= btn.yStart and y <= btn.yEnd
+
+func getBtnIndex*(w: Widget, x, y: int32): int {.inline.} =
+  ## Scans backwards from top-most visual layers down to base layers.
+  for i in countdown(w.buttons.high, 0):
+    debug "button ", i
+    if w.buttons[i].isWithin(x, y):
+      return i
+  return -1
+
+# ----------------------------------------------------------------------------------------
+#                                 Wayland Pointer Listeners
+# ----------------------------------------------------------------------------------------
 
 # Pointer Motion
 proc pointerHandleMotion(
     data: pointer, pointer: ptr wl_pointer, time: uint32, surfaceX: wl_fixed, surfaceY: wl_fixed
 ) {.cdecl.} =
-  # Convert Wayland fixed point to float/integer
-  pointerState.x = fixedToDouble(surfaceX)
-  pointerState.y = fixedToDouble(surfaceY)
+  # Convert Wayland fixed point to int32
+  pointerState.x = fixedToInt(surfaceX)
+  pointerState.y = fixedToInt(surfaceY)
   pointerState.motionPending = true
 
 # Button Click
@@ -63,7 +81,9 @@ proc pointerHandleLeave(
   destroyPopup(addr tt)
   tt.widgetNum = 0
 
-var lastScrollTime = getMonoTime()
+# ----------------------------------------------------------------------------------------
+#                               Scroll Handler
+# ----------------------------------------------------------------------------------------
 
 # Scroll on Surface
 proc pointerHandleScroll(
@@ -81,29 +101,42 @@ proc pointerHandleScroll(
       lastScrollTime = now
     return
 
-  if axis == 0 and value == -3840: # scroll up
-    for widget in widgets:
-      if widget.isWithin(int(pointerState.x), int(pointerState.y)):
-        for cb in widget.callBacks:
-          if cb.event == Event.scroll_up:
-            echo "scroll_up"
-            cb.handler(widget)
-            return # Found it, stop looking
-    discard execShellCmd(p.scrollUpCmd)
+  var scrollEvent: Event
+  var validScroll = false
 
-  if axis == 0 and value == 3840: # scroll down
+  if axis == 0 and value == -3840:
+    scrollEvent = scroll_up
+    validScroll = true
+  elif axis == 0 and value == 3840:
+    scrollEvent = scroll_down
+    validScroll = true
+
+  if validScroll:
     for widget in widgets:
-      if widget.isWithin(int(pointerState.x), int(pointerState.y)):
-        for cb in widget.callBacks:
-          if cb.event == Event.scroll_down:
-            echo "scroll_down"
-            cb.handler(widget)
-            return # Found it, stop looking
-    discard execShellCmd(p.scrollDownCmd)
+      # Check the main background button
+      if widget.buttons[0].isWithin(pointerState.x, pointerState.y):
+        if widget.handlers[scrollEvent] != nil:
+          widget.handlers[scrollEvent](widget)
+          lastScrollTime = now
+          return
+        elif widget.commands[scrollEvent] != "":
+          runConfigCommand(widget, scrollEvent)
+          lastScrollTime = now
+          return
+        
+        break # Found it, stop looking
+
+    # Global background scroll rules fallback fallback
+    if scrollEvent == scroll_up and p.scrollUpCmd != "":
+      discard execShellCmd(p.scrollUpCmd)
+    elif scrollEvent == scroll_down and p.scrollDownCmd != "":
+      discard execShellCmd(p.scrollDownCmd)
 
   lastScrollTime = now
 
-var lastPopupTime = getMonoTime()
+# ----------------------------------------------------------------------------------------
+#                                 Main Frame Dispatcher
+# ----------------------------------------------------------------------------------------
 
 proc pointerHandleFrame(data: pointer, pointer: ptr wl_pointer) {.cdecl.} =
   echo "[Pointer] Frame event"
@@ -116,62 +149,44 @@ proc pointerHandleFrame(data: pointer, pointer: ptr wl_pointer) {.cdecl.} =
     var newNum = 0
 
     for i in 0 ..< widgets.len:
-      if widgets[i].isWithin(int(pointerState.x), int(pointerState.y)):
+      if widgets[i].buttons[0].isWithin(pointerState.x, pointerState.y):
         echo "[Pointer] Hovering ", widgets[i].widgetType
         newNum = i + 1
         break
-      else:
-        newNum = 0
 
-    if newNum == tt.widgetNum:
-      discard
-    elif newNum == 0:
-      destroyPopup(addr tt)
-      tt.widgetNum = 0
-    else:
+    if newNum != tt.widgetNum:
       destroyPopup(addr tt)
       tt.widgetNum = newNum
-      let now = getMonoTime()
-      if now > lastPopupTime + initDuration(milliseconds = 1500):
-        sleep(600)
-      lastPopupTime = now
-      widgets[newNum - 1].createTooltip()
+      if newNum != 0:
+        let now = getMonoTime()
+        if now > lastPopupTime + initDuration(milliseconds = 1500):
+          sleep(600)
+        lastPopupTime = now
+        widgets[newNum - 1].createTooltip()
 
   if pointerState.buttonPending:
     echo "[Pointer] Button \'", pointerState.button, "\' pressed: ", pointerState.btnPressed, " ", pointerState.x, " ", pointerState.y
     pointerState.buttonPending = false
 
     if pointerState.btnPressed:
+      var clickEvent: Event
+      var validClick = true
+
       case pointerState.button
-      of 272:
-        for widget in widgets:
-          if widget.isWithin(int(pointerState.x), int(pointerState.y)):
-            for cb in widget.callBacks:
-              if cb.event == Event.click_l:
-                debug "clicked left"
-                cb.handler(widget)
-                continue # Found it, stop looking
+      of 272: clickEvent = click_l  # Hardware Left Mouse
+      of 273: clickEvent = click_r  # Hardware Right Mouse
+      of 274: clickEvent = click_m  # Hardware Middle Mouse
+      else: validClick = false
 
-      of 273:
+      if validClick:
         for widget in widgets:
-          if widget.isWithin(int(pointerState.x), int(pointerState.y)):
-            for cb in widget.callBacks:
-              if cb.event == Event.click_r:
-                debug "clicked right"
-                cb.handler(widget)
-                continue # Found it, stop looking
-
-      of 274:
-        for widget in widgets:
-          if widget.isWithin(int(pointerState.x), int(pointerState.y)):
-            for cb in widget.callBacks:
-              if cb.event == Event.click_m:
-                debug "clicked middle"
-                cb.handler(widget)
-                continue # Found it, stop looking
-
-      else:
-        discard
+          if widget.buttons[0].isWithin(pointerState.x, pointerState.y):
+            if widget.handlers[clickEvent] != nil:
+              widget.handlers[clickEvent](widget)
+            elif widget.commands[clickEvent] != "":
+              runConfigCommand(widget, clickEvent)
+            
+            break # Found it, stop looking
 
 proc onAxisSource(data: pointer, pointer: ptr wl_pointer, axisSource: uint32) {.cdecl.} =
   discard

@@ -78,13 +78,14 @@ proc roundBgCorners(ctx: Context, side: Side, width, height: int32) =
   ctx.fill()
 
 proc clearBgImg(w: Widget) =
-  let ctx = w.img.newContext()
-
-  # Draw widget background
+  ## Resets a widget's background before a redraw pass.
   if w.roundedSide == none:
     w.img.fill(p.color)
   else:
+    # Transparent background for layouts with corners
     w.img.fill(rgba(0, 0, 0, 0))
+
+    let ctx = w.img.newContext()
     ctx.roundBgCorners(w.roundedSide, w.img.width.int32, w.img.height.int32)
 
 # ----------------------------------------------------------------------------------------
