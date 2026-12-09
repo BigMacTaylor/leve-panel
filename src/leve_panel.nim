@@ -39,34 +39,84 @@ proc timerfd_settime(
   fd: cint, flags: cint, newVal: ptr ITimerspec, oldVal: ptr ITimerspec
 ): cint {.importc, header: "<sys/timerfd.h>".}
 
-type Side = enum
-  none
-  top
-  bottom
-  left
-  right
-  all
-
-type PanelPos = enum
-  top
-  bottom
-  left
-  right
+# ----------------------------------------------------------------------------------------
+#                                      Types
+# ----------------------------------------------------------------------------------------
 
 type
-  PanelSignal = enum
-    sigClock
-    sigStats
-    sigVolume
-    sigDesktop
+  Side* = enum
+    none
+    top
+    bottom
+    left
+    right
+    all
 
-  PanelSignals = set[PanelSignal]
+  PanelPos* = enum
+    top
+    bottom
+    left
+    right
 
-type Layer = enum
-  background
-  bottom
-  top
-  overlay
+  Layer* = enum
+    background
+    bottom
+    top
+    overlay
+
+  WidgetState* = enum
+    off       # Muted, Disconnected, or Critical Battery
+    low       # Low volume, Weak Wi-Fi, Low Battery
+    med       # Medium volume, OK/Good Wi-Fi, Medium Battery
+    high      # High volume, Excellent Wi-Fi, Full Battery
+    special   # Optional: Charging (Battery) or Custom flag
+
+  WidgetType* = enum
+    favorite
+    clock
+    volume
+    menu
+    power
+    desktop
+    cpu
+    mem
+    network
+    custom
+
+  WidgetSignals* = set[WidgetType]
+
+  WidgetStyle* = enum
+    classic   # Default style
+    modern    # Shows status icons
+    number
+    dots
+    pills
+
+  Event* = enum
+    click_l
+    click_r
+    click_m
+    scroll_up
+    scroll_down
+
+  ImgUpdateProc* = proc(w: Widget): bool {.nimcall.}
+  EventHandler* = proc(w: Widget) {.nimcall.}
+
+  Button* = object
+    xStart: int32
+    xEnd: int32
+    yStart: int32
+    yEnd: int32
+
+  Widget* = ref object
+    img: Image
+    imgProc: ImgUpdateProc
+    handlers: array[Event, EventHandler]
+    commands: array[Event, string]
+    buttons: seq[Button]
+    widgetType: WidgetType
+    roundedSide: Side
+    style: WidgetStyle
 
 type DisplayInfo = ref object
   name: string
@@ -78,7 +128,7 @@ type DisplayInfo = ref object
   changed: bool
 
 type PointerState = object
-  x, y: float64
+  x, y: int32
   serial: uint32
   button: uint32
   btnPressed: bool
@@ -143,65 +193,11 @@ type
     value: string
     children: seq[SubMenu]
 
-type WidgetState = enum
-  off       # Muted, Disconnected, or Critical Battery
-  low       # Low volume, Weak Wi-Fi, Low Battery
-  med       # Medium volume, OK/Good Wi-Fi, Medium Battery
-  high      # High volume, Excellent Wi-Fi, Full Battery
-  special   # Optional: Charging (Battery) or Custom flag
-
-type WidgetStyle = enum
-  classic   # Default style
-  modern    # Shows status icons
-  number
-  dots
-  pills
-
-type WidgetType = enum
-  favorite
-  clock
-  volume
-  menu
-  power
-  desktop
-  cpu
-  mem
-  network
-
 type PanelItem = object
   widget: WidgetType
   style: WidgetStyle
   icon: string
-  exec: string
-  terminal: bool
-
-type
-  Widget = ref object
-    img: Image
-    callBacks: seq[CallBack]
-    buttons: seq[Button]
-    startPos: array[2, int]
-    endPos: array[2, int]
-    widgetType: WidgetType
-    roundedSide: Side
-
-  Event = enum
-    click_l
-    click_r
-    click_m
-    scroll_up
-    scroll_down
-
-  CallBack = tuple
-    event: Event
-    handler: proc(w: Widget)
-
-  Button = object
-    data: pointer
-    xStart: int32
-    xEnd: int32
-    yStart: int32
-    yEnd: int32
+  commands: array[Event, string]
 
 type WsFlag = enum
   active
@@ -216,7 +212,9 @@ type WorkspaceData = object
   name: string
   state: WsFlags
 
-type imgProc = proc (w: Widget, curWS: int)
+# ----------------------------------------------------------------------------------------
+#                                   Global Variables
+# ----------------------------------------------------------------------------------------
 
 template debug(args: varargs[untyped]) =
   when not defined(release) and not defined(danger):
@@ -446,7 +444,7 @@ proc main() =
     if poll(addr fds[0], 3, -1) < 0:
       break
 
-    var signals: PanelSignals = {}
+    var signals: WidgetSignals = {}
 
     # Handle Wayland Events
     if (fds[0].revents and POLLIN) != 0:
@@ -462,9 +460,9 @@ proc main() =
 
       debug "\nTick: ", now().format("HH:mm:ss")
 
-      let second = now().second
-      if second == 0: signals.incl(sigClock)
-      if second mod 2 == 0: signals.incl(sigStats)
+      let second = (epochTime().int mod 60)
+      if second == 0: signals.incl(clock)
+      if second mod 2 == 0: signals.incl({cpu, mem, network}) 
 
       # Check volume pipe for data
       if volProcess.hasDataStdout():
@@ -480,12 +478,12 @@ proc main() =
 
         if oldMute != volMute or oldVol != curVol:
           volState = getVolState()
-          signals.incl(sigVolume)
+          signals.incl(volume)
 
     # Handle Sway IPC Events
     if (fds[2].revents and POLLIN) != 0:
       if handleSwayIpcEvents(fds[2].fd):
-        signals.incl(sigDesktop)
+        signals.incl(desktop)
 
     # Update Widgets
     if signals != {}:
@@ -493,41 +491,13 @@ proc main() =
       var surfaceDamaged = false
 
       for widget in widgets:
-        case widget.widgetType
-        of WidgetType.clock:
-          if sigClock in signals:
-            clearBgImg(widget)
-            drawClockImg(widget)
-            updateWidget(widget)
+        if widget.imgProc == nil: continue
+
+        if widget.widgetType in signals:
+          # The imgProc checks the state for change, redraws the widget and returns true.
+          if widget.imgProc(widget):
+            updateWidget(widget)   
             surfaceDamaged = true
-        of WidgetType.volume:
-          if sigVolume in signals:
-            clearBgImg(widget)
-            drawVolImg(widget)
-            updateWidget(widget)
-            surfaceDamaged = true
-        of WidgetType.desktop:
-          if sigDesktop in signals:
-            clearBgImg(widget)
-            drawDesktopImg(widget, 0)
-            updateWidget(widget)
-            surfaceDamaged = true
-        of WidgetType.cpu:
-          if sigStats in signals:
-            if drawCpuImg(widget):
-              updateWidget(widget)
-              surfaceDamaged = true
-        of WidgetType.mem:
-          if sigStats in signals:
-            if drawMemImg(widget):
-              updateWidget(widget)
-              surfaceDamaged = true
-        of WidgetType.network:
-          if sigStats in signals:
-            if drawNetImg(widget):
-              updateWidget(widget)
-              surfaceDamaged = true
-        else: discard
 
       # Commit Wayland Surface
       if surfaceDamaged:
