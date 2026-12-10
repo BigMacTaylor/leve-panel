@@ -128,6 +128,9 @@ proc exec(data: PanelItem) =
 proc drawFavImg*(w: Widget, iconPath: string): bool {.nimcall.} =
   let padding = (p.size - p.iconSize) / 2
 
+  # Clear background before redraw
+  clearBgImg(w)
+
   # Load Icon
   var icon: Image
   if iconPath.endsWith(".png"):

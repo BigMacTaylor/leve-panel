@@ -129,21 +129,21 @@ proc drawPanelImg(panel: ptr Panel): Image =
   debug "get left items"
   let leftItems = panel.config.getItems("Left")
   for item in leftItems:
-    var widget: Widget = createWidget(item, pos)
-
+    var side: Side
     if endWidget:
       if panel.pos == top or panel.pos == bottom:
-        widget.roundedSide = left
+        side = left
       else:
-        widget.roundedSide = top
+        side = top
     endWidget = false
 
+    var widget: Widget = createWidget(item, pos, side)
     widgets.add(widget)
 
     if p.pos == top or p.pos == bottom:
-      ctx.drawImage(widget.img, pos, 0)
+      img.draw(widget.img, translate(vec2(pos, 0)), blendMode = OverwriteBlend)
     else:
-      ctx.drawImage(widget.img, 0, pos)
+      img.draw(widget.img, translate(vec2(0, pos)), blendMode = OverwriteBlend)
 
     if item.widget == WidgetType.clock:
       pos = pos + float32(2 * p.size)
@@ -171,14 +171,13 @@ proc drawPanelImg(panel: ptr Panel): Image =
 
   # Add Center Widgets
   for item in centerItems:
-    var widget: Widget = createWidget(item, pos)
-
+    var widget: Widget = createWidget(item, pos, none)
     widgets.add(widget)
 
     if p.pos == top or p.pos == bottom:
-      ctx.drawImage(widget.img, pos, 0)
+      img.draw(widget.img, translate(vec2(pos, 0)), blendMode = OverwriteBlend)
     else:
-      ctx.drawImage(widget.img, 0, pos)
+      img.draw(widget.img, translate(vec2(0, pos)), blendMode = OverwriteBlend)
 
     if item.widget == WidgetType.clock:
       pos = pos + float32(2 * p.size)
@@ -203,21 +202,21 @@ proc drawPanelImg(panel: ptr Panel): Image =
     elif (item.widget == WidgetType.desktop) and (item.style != number):
       pos = pos - float32(3 * p.size)
 
-    var widget: Widget = createWidget(item, pos)
-
+    var side: Side
     if endWidget:
       if panel.pos == top or panel.pos == bottom:
-        widget.roundedSide = right
+        side = right
       else:
-        widget.roundedSide = bottom
+        side = bottom
     endWidget = false
 
+    var widget: Widget = createWidget(item, pos, side)
     widgets.add(widget)
 
     if p.pos == top or p.pos == bottom:
-      ctx.drawImage(widget.img, pos, 0)
+      img.draw(widget.img, translate(vec2(pos, 0)), blendMode = OverwriteBlend)
     else:
-      ctx.drawImage(widget.img, 0, pos)
+      img.draw(widget.img, translate(vec2(0, pos)), blendMode = OverwriteBlend)
 
     pos = pos - float32(p.size)
 

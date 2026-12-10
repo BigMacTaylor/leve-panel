@@ -40,7 +40,7 @@ proc updateWidget(w: Widget) =
 #                                    Create Widgets
 # ----------------------------------------------------------------------------------------
 
-proc createWidget(item: PanelItem, pos: float32): Widget =
+proc createWidget(item: PanelItem, pos: float32, side: Side): Widget =
   let horizontal = p.pos == top or p.pos == bottom
   let startX = if horizontal: int(pos) else: 0
   let startY = if horizontal: 0 else: int(pos)
@@ -62,13 +62,14 @@ proc createWidget(item: PanelItem, pos: float32): Widget =
 
   # Create Widget
   result = Widget(
-    widgetType: item.widget,
     img: newImage(width, height),
     buttons: @[],
-    style: item.style,
     commands: [
       click_l: "", click_r: "", click_m: "", scroll_up: "", scroll_down: ""
-    ]
+    ],
+    widgetType: item.widget,
+    roundedSide: side,
+    style: item.style,
   )
 
   # Add the widget background as button 0
@@ -158,6 +159,7 @@ proc createWidget(item: PanelItem, pos: float32): Widget =
   else:
     discard
 ]#
+
   # Run structural initialization frame pass immediately
   if result.imgProc != nil:
     discard result.imgProc(result)
