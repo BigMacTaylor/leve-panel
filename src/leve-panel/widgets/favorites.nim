@@ -74,9 +74,9 @@ proc getStateIconPath(subsystem: string, state: WidgetState): string =
     case state
     of WidgetState.off:     iconName = "network-offline-symbolic.png"
     of WidgetState.low:     iconName = "network-wireless-signal-weak-symbolic.png" # Or ok-symbolic
-    of WidgetState.med:     iconName = "network-wireless-signal-good-symbolic.png"
-    of WidgetState.high:    iconName = "network-wireless-signal-excellent-symbolic.png"
-    of WidgetState.special: iconName = "network-wireless-signal-excellent-symbolic.png"
+    of WidgetState.med:     iconName = "network-wireless-signal-ok-symbolic.png"
+    of WidgetState.high:    iconName = "network-wireless-signal-good-symbolic.png"
+    of WidgetState.special: iconName = "network-wired-symbolic.png"
 
   of "ethernet":
     case state
