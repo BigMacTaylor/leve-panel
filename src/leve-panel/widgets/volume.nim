@@ -5,10 +5,15 @@
 #
 # ========================================================================================
 
-var volMute = false
-var curVol = 100
-var volState = WidgetState.off
 var volProcess: Subprocess
+
+var oldVol = -1
+var oldVolMute = false
+var oldVolState = WidgetState.off
+
+var curVol = -1
+var curVolMute = false
+var curVolState = WidgetState.off
 
 proc getSinkStatus(): bool =
   let cmd = "pactl get-sink-volume @DEFAULT_SINK@ > /dev/null"
@@ -61,7 +66,7 @@ proc getVolume(): int =
       100
 
 proc getVolState(): WidgetState =
-  if volMute or curVol <= 0: return WidgetState.off
+  if curVolMute or curVol <= 0: return WidgetState.off
   elif curVol <= 50: return WidgetState.low
   elif curVol <= 75: return WidgetState.med
   else: # curVol > 75
@@ -70,9 +75,9 @@ proc getVolState(): WidgetState =
 proc checkVolStatus() =
   echo "\nChecking volume status... \n"
   if getSinkStatus():
-    volMute = getMute()
+    curVolMute = getMute()
     curVol = getVolume()
-    volState = getVolState()
+    curVolState = getVolState()
   else:
     volProcess.close()
     echo "\nError: Could not get sink status."
@@ -82,7 +87,42 @@ proc checkVolStatus() =
 #                                    Draw Image
 # ----------------------------------------------------------------------------------------
 
-proc drawVolImg*(w: Widget): bool {.nimcall.} =
+proc volTextImg(w: Widget): bool {.nimcall.} =
+  ## Draws the widget text and returns true, false if no redraw required.
+  if curVol == oldVol and curVolMute == oldVolMute and w.img != nil:
+    return false
+
+  oldVol = curVol
+  oldVolMute = curVolMute
+
+  # Clear background before redraw
+  clearBgImg(w)
+
+  let text = if curVolMute: "VOL\n" & "\xA0\xA0" & "Mute"
+    else: "VOL\n" & "\xA0\xA0" & $curVol & "%"
+  
+  font.size = 14
+  font.paint.color = color(1, 1, 1) # White text
+  
+  # Center text both horizontally and vertically
+  let layout = font.typeset(
+    text, 
+    bounds = vec2(w.img.width.float, w.img.height.float), 
+    hAlign = CenterAlign, 
+    vAlign = MiddleAlign
+  )
+  w.img.fillText(layout, translate(vec2(0, 0)))
+
+  return true
+
+proc volIconImg(w: Widget): bool {.nimcall.} =
+  ## Draws the widget image and returns true, false if no redraw required.
+  if curVolState == oldVolState and w.img != nil:
+    return false
+
+  oldVolState = curVolState
+
+  # Clear background before redraw
   clearBgImg(w)
 
   let iconSize =
@@ -92,8 +132,7 @@ proc drawVolImg*(w: Widget): bool {.nimcall.} =
       p.iconSize
 
   let padding = (p.size - iconSize) / 2
-
-  let iconPath = getStateIconPath("volume", volState)
+  let iconPath = getStateIconPath("volume", curVolState)
 
   # Load Icon
   echo "Load icon: ", iconPath
@@ -121,12 +160,12 @@ proc onMute(w: Widget) =
   debug "on mute"
   let cmd = "pactl set-sink-mute @DEFAULT_SINK@ "
 
-  if volMute:
-    volMute = false
+  if curVolMute:
+    curVolMute = false
     discard execShellCmd(cmd & "0")
     tt.text = "Volume: " & $curVol & "%"
   else:
-    volMute = true
+    curVolMute = true
     discard execShellCmd(cmd & "1")
     tt.text = "Volume: Muted"
 
@@ -135,20 +174,18 @@ proc onMute(w: Widget) =
   tt.surface.wl_surface_commit()
 
   # Update state and Image
-  volState = getVolState()
+  curVolState = getVolState()
 
   p.surface.wl_surface_attach(p.buffer, 0, 0)
-  clearBgImg(w)
-  discard drawVolImg(w)
-  updateWidget(w)
-  p.surface.wl_surface_commit()
+  if w.imgProc(w):
+    updateWidget(w)
+    p.surface.wl_surface_commit()
 
 proc volUp(w: Widget) =
   debug "volume up"
-  let curVolState = volState
 
   # Check bounds
-  if curVol >= 100 and not volMute:
+  if curVol >= 100 and not curVolMute:
     return
 
   let cmd = "pactl set-sink-volume @DEFAULT_SINK@ "
@@ -162,12 +199,11 @@ proc volUp(w: Widget) =
     discard execShellCmd(cmd & "100%")
 
   # Unmute on scroll up
-  #if curVol <= 0 or volMute:
-  if volMute:
-    volMute = false
+  if curVolMute:
+    curVolMute = false
     let muteCmd = "pactl set-sink-mute @DEFAULT_SINK@ "
     discard execShellCmd(muteCmd & "0")
-  debug "mute state ", volMute
+  debug "mute state ", curVolMute
 
   # Update tooltip
   tt.text = "Volume: " & $curVol & "%"
@@ -175,19 +211,15 @@ proc volUp(w: Widget) =
   tt.surface.wl_surface_commit()
 
   # Update state and Image
-  volState = getVolState()
-  if curVolState == volState:
-    return
+  curVolState = getVolState()
 
   p.surface.wl_surface_attach(p.buffer, 0, 0)
-  clearBgImg(w)
-  discard drawVolImg(w)
-  updateWidget(w)
-  p.surface.wl_surface_commit()
+  if w.imgProc(w):
+    updateWidget(w)
+    p.surface.wl_surface_commit()
 
 proc volDown(w: Widget) =
   debug "volume down"
-  let curVolState = volState
 
   # Check bounds
   if curVol <= 0:
@@ -209,12 +241,9 @@ proc volDown(w: Widget) =
   tt.surface.wl_surface_commit()
 
   # Update state and Image
-  volState = getVolState()
-  if curVolState == volState:
-    return
+  curVolState = getVolState()
 
   p.surface.wl_surface_attach(p.buffer, 0, 0)
-  clearBgImg(w)
-  discard drawVolImg(w)
-  updateWidget(w)
-  p.surface.wl_surface_commit()
+  if w.imgProc(w):
+    updateWidget(w)
+    p.surface.wl_surface_commit()

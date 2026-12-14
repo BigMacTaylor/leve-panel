@@ -465,18 +465,14 @@ proc main() =
 
       # Check volume pipe for data
       if volProcess.hasDataStdout():
-        debug "Update volume state"
-        let oldMute = volMute
-        let oldVol = curVol
-        
-        volMute = getMute()
-        curVol = getVolume()
+        let eventLine = volProcess.readStdout().strip()
+        if "sink" in eventLine or "Event 'change'" in eventLine:
+          debug "Update volume state"
 
-        # Read all content to "clear" it from buffer
-        discard volProcess.readStdout()
+          curVol = getVolume()
+          curVolMute = getMute()
+          curVolState = getVolState()
 
-        if oldMute != volMute or oldVol != curVol:
-          volState = getVolState()
           signals.incl(volume)
 
     # Handle Sway IPC Events

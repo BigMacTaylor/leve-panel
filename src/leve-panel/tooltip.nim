@@ -53,14 +53,16 @@ proc createTooltip(w: Widget) =
 
   case w.widgetType
   of WidgetType.clock:
-    tt.width = 150
+    tt.width = 160
     tt.text = getClockTT()
+
   of WidgetType.volume:
     tt.width = 100
-    if volMute:
+    if curVolMute:
       tt.text = "Volume: Muted"
     else:
-      tt.text = "Volume: " & $cur_vol & "%"
+      tt.text = "Volume: " & $curVol & "%"
+
   of WidgetType.network:
     tt.height = 140 
     tt.width = 160

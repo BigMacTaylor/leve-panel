@@ -85,12 +85,16 @@ proc createWidget(item: PanelItem, pos: float32, side: Side): Widget =
   #of favorite: result.imgProc = drawFavImg(item.icon)
   of favorite:
     discard drawFavImg(result, item.icon)
+
   of clock:    result.imgProc = drawClockImg
-  of volume:   result.imgProc = drawVolImg
   of menu:     result.imgProc = drawMenuImg
   of power:    result.imgProc = drawPowerImg
   of cpu:      result.imgProc = drawCpuImg
   of mem:      result.imgProc = drawMemImg
+
+  of volume:   
+    result.imgProc = if item.style == number: volTextImg else: volIconImg
+
   of network:
     currentNetStyle = item.style # Set structural global style tracker
     result.imgProc = drawNetImg
