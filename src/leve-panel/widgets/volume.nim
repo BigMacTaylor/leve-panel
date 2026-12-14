@@ -133,17 +133,8 @@ proc volIconImg(w: Widget): bool {.nimcall.} =
 
   let padding = (p.size - iconSize) / 2
   let iconPath = getStateIconPath("volume", curVolState)
+  let sizedIcon = getCachedIcon(iconPath, iconSize)
 
-  # Load Icon
-  echo "Load icon: ", iconPath
-  let icon = try:
-    readImage(iconPath)
-  except:
-    echo "Error: Icon not found"
-    notFoundIcon()
-
-  # Resize Icon
-  let sizedIcon = icon.resize(iconSize, iconSize)
   w.img.draw(sizedIcon, translate(vec2(padding.float32, padding.float32)))
 
   return true

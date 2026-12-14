@@ -5,6 +5,10 @@
 #
 # ========================================================================================
 
+import std/tables
+
+var iconCache: Table[string, Image] = initTable[string, Image]()
+
 proc notFoundIcon(): Image =
   let icon = newImage(p.size, p.size)
   let text = "Icon not found"
@@ -124,6 +128,23 @@ proc exec(data: PanelItem) =
 
   discard execShellCmd(cmd & " &")
 ]#
+
+proc getCachedIcon(path: string, targetSize: int32): Image =
+  ## Efficiently looks up and loads resized images completely out of memory
+  let cacheKey = path & "_" & $targetSize
+  if iconCache.hasKey(cacheKey):
+    return iconCache[cacheKey]
+    
+  # If not cached yet, load it once, resize it, and save it
+  let loaded = try: 
+    readImage(path) 
+  except Exception: 
+    notFoundIcon()
+
+  let resized = loaded.resize(targetSize, targetSize)
+  iconCache[cacheKey] = resized
+
+  return resized
 
 proc drawFavImg*(w: Widget, iconPath: string): bool {.nimcall.} =
   let padding = (p.size - p.iconSize) / 2
