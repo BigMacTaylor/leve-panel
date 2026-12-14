@@ -81,6 +81,7 @@ type
     cpu
     mem
     network
+    battery
     custom
 
   WidgetSignals* = set[WidgetType]
@@ -239,7 +240,7 @@ proc createPopup(w: Widget, data: pointer)
 func getBtnIndex*(w: Widget, x, y: int32): int {.inline.}
 
 include "leve-panel"/[config, arg_parse, output, buffer, workspaces, sway]
-include "leve-panel"/"widgets"/[favorites, clock, volume, menu, power, desktop, cpu, mem, network, widgets]
+include "leve-panel"/"widgets"/[favorites, clock, volume, menu, power, desktop, cpu, mem, network, battery, widgets]
 include "leve-panel"/[menu, tooltip, popup, callbacks, panel]
 
 # ----------------------------------------------------------------------------------------
@@ -462,6 +463,7 @@ proc main() =
       let second = (epochTime().int mod 60)
       if second == 0: signals.incl(clock)
       if second mod 2 == 0: signals.incl({cpu, mem, network}) 
+      if second mod 10 == 0: signals.incl(battery)
 
       # Check volume pipe for data
       if volProcess.hasDataStdout():

@@ -67,6 +67,12 @@ proc createTooltip(w: Widget) =
     tt.height = 140 
     tt.width = 160
     tt.text = getNetworkTT()
+
+  of WidgetType.battery:
+    tt.height = 50
+    tt.width = 180
+    tt.text = getBatteryTT()
+
   else:
     return
 

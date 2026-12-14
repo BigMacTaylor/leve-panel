@@ -98,6 +98,9 @@ proc createWidget(item: PanelItem, pos: float32, side: Side): Widget =
   of network:
     result.imgProc = if item.style == number: netTextImg else: netIconImg
 
+  of battery:
+    result.imgProc = if item.style == number: batTextImg else: batIconImg
+
   of desktop:  result.imgProc = case item.style
     of classic:
       if horizontal: hDesktopClassicImg else: vDesktopClassicImg
