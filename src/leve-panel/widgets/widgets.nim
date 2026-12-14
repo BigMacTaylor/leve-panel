@@ -96,8 +96,8 @@ proc createWidget(item: PanelItem, pos: float32, side: Side): Widget =
     result.imgProc = if item.style == number: volTextImg else: volIconImg
 
   of network:
-    currentNetStyle = item.style # Set structural global style tracker
-    result.imgProc = drawNetImg
+    result.imgProc = if item.style == number: netTextImg else: netIconImg
+
   of desktop:  result.imgProc = case item.style
     of classic:
       if horizontal: hDesktopClassicImg else: vDesktopClassicImg

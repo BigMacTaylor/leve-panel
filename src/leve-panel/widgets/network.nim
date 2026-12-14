@@ -6,8 +6,6 @@
 # ========================================================================================
 
 import std/strformat
-import std/[nativesockets, posix]
-import std/[net, strutils]
 
 type
   NetBytes = object
@@ -15,9 +13,8 @@ type
 
 var lastNetBytes*: NetBytes
 var totalNetBytes*: NetBytes
-var lastNetSpeed*: NetBytes
-var currentNetStyle: WidgetStyle
-var networkState = WidgetState.off
+var lastNetSpeed* = NetBytes(rx: -1'i64, tx: -1'i64)
+var oldNetState = WidgetState.off
 
 # ----------------------------------------------------------------------------------------
 #                               Hardware Interface Parsers
@@ -168,46 +165,51 @@ proc getNetworkTT(): string =
 #                                    Draw Image
 # ----------------------------------------------------------------------------------------
 
-proc drawNetImg*(w: Widget): bool {.nimcall.} =
-  ## Draws the widget image and returns true, false if no redraw required.
-  if currentNetStyle == modern:
-    let netType = getActiveInterfaceType()
-    let quality = getWifiSignalStrength()
-    let currentState = getNetworkState(quality, netType)
-
-    if currentState == networkState and w.img != nil:
-      return false
+proc netTextImg*(w: Widget): bool {.nimcall.} =
+  ## Draws the widget text and returns true, false if no redraw required.
+  let speed = getNetSpeed()
+  if speed.rx == lastNetSpeed.rx and speed.tx == lastNetSpeed.tx and w.img != nil:
+    return false
     
-    networkState = currentState
+  lastNetSpeed.rx = speed.rx
+  lastNetSpeed.tx = speed.tx
 
-    # Clear background before redraw
-    clearBgImg(w)
+  # Clear background before redraw
+  clearBgImg(w)
 
-    let iconSize = if p.iconSize > 24: p.iconSize - 4 else: p.iconSize
-    let padding = (p.size - iconSize) / 2
-    let iconPath = getStateIconPath(netType, currentState)
+  let text = "D " & formatNetSpeed(speed.rx) & "\nU " & formatNetSpeed(speed.tx)
+  font.size = 12
+  font.paint.color = color(1, 1, 1)
+  
+  # Center text both horizontally and vertically
+  let layout = font.typeset(
+    text, 
+    bounds = vec2(w.img.width.float, w.img.height.float), 
+    hAlign = CenterAlign, 
+    vAlign = MiddleAlign
+  )
+  w.img.fillText(layout, translate(vec2(0, 0)))
 
-    # Load Icon
-    echo "Load icon: ", iconPath
-    let icon = try:
-      readImage(iconPath)
-    except:
-      echo "Error: Icon not found"
-      notFoundIcon()
+  return true
 
-    # Resize Icon
-    let sizedIcon = icon.resize(iconSize, iconSize)
-    w.img.draw(sizedIcon, translate(vec2(padding.float32, padding.float32)))
-    return true
+proc netIconImg*(w: Widget): bool {.nimcall.} =
+  ## Draws the widget image and returns true, false if no redraw required.
+  let netType = getActiveInterfaceType()
+  let quality = getWifiSignalStrength()
+  let currentState = getNetworkState(quality, netType)
+  
+  if currentState == oldNetState and w.img != nil:
+    return false
+    
+  oldNetState = currentState
 
-  else:
-    # Clear background before redraw
-    clearBgImg(w)
+  # Clear background before redraw
+  clearBgImg(w)
 
-    let speed = getNetSpeed()
-    let text = "D " & formatNetSpeed(speed.rx) & "\nU " & formatNetSpeed(speed.tx)
-    font.size = 12
-    font.paint.color = color(1, 1, 1)
-    let layout = font.typeset(text, bounds = vec2(w.img.width.float, w.img.height.float), hAlign = CenterAlign, vAlign = MiddleAlign)
-    w.img.fillText(layout, translate(vec2(0, 0)))
-    return true
+  let iconSize = if p.iconSize > 24: p.iconSize - 4 else: p.iconSize
+  let padding = (p.size - iconSize) / 2
+  let iconPath = getStateIconPath(netType, currentState)
+  let sizedIcon = getCachedIcon(iconPath, iconSize)
+
+  w.img.draw(sizedIcon, translate(vec2(padding.float32, padding.float32)))
+  return true
