@@ -119,6 +119,13 @@ proc getItems(panelPath: string, key: string): seq[PanelItem] =
 
     result.add(item)
 
+proc hasConfiguredWidget(types: set[WidgetType]): bool =
+  for section in ["Left", "Center", "Right"]:
+    for item in p.config.getItems(section):
+      if item.widget in types:
+        return true
+  return false
+
 proc checkElems(elements: seq[TomlValueRef]) =
   for elem in elements:
     var item: PanelItem

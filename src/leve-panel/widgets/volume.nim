@@ -5,8 +5,6 @@
 #
 # ========================================================================================
 
-var volProcess: Subprocess
-
 var oldVol = -1
 var oldVolMute = false
 var oldVolState = WidgetState.off
@@ -14,6 +12,25 @@ var oldVolState = WidgetState.off
 var curVol = -1
 var curVolMute = false
 var curVolState = WidgetState.off
+
+var volProcess: Process
+
+proc getVolFD(): cint =
+  if not hasConfiguredWidget({WidgetType.volume}):
+    return -1
+
+  try:
+    volProcess = startProcess("pactl", args = ["subscribe"], options = {poUsePath})
+
+    result = cint(volProcess.outputHandle())
+
+    # Set non-blocking mode so posix.read never hangs the event loop
+    let flags = fcntl(result, F_GETFL, 0)
+    discard fcntl(result, F_SETFL, flags or O_NONBLOCK)
+
+  except Exception as e:
+    echo "Error starting volume watcher: ", e.msg
+    result = -1
 
 proc getSinkStatus(): bool =
   let cmd = "pactl get-sink-volume @DEFAULT_SINK@ > /dev/null"
@@ -79,9 +96,33 @@ proc checkVolStatus() =
     curVol = getVolume()
     curVolState = getVolState()
   else:
-    volProcess.close()
     echo "\nError: Could not get sink status."
     echo "Is pulse-audio running?"
+    if volProcess != nil:
+      volProcess.terminate()
+      volProcess.close()
+
+proc handleVolumeEvents(fd: cint, signals: var WidgetSignals) =
+  var buf: array[1024, char]
+  var rawBuffer = ""
+
+  while true:
+    let bytesRead = posix.read(fd, addr buf[0], buf.len - 1)
+    if bytesRead > 0:
+      buf[bytesRead] = '\0'
+      rawBuffer.add($cast[cstring](addr buf[0]))
+    else:
+      break # Pipe cleared
+
+  if rawBuffer.len == 0:
+    return
+
+  if "sink" in rawBuffer or "Event 'change'" in rawBuffer:
+    debug "Update volume state"
+    curVol = getVolume()
+    curVolMute = getMute()
+    curVolState = getVolState()
+    signals.incl(volume)
 
 # ----------------------------------------------------------------------------------------
 #                                    Draw Image
@@ -142,10 +183,6 @@ proc volIconImg(w: Widget): bool {.nimcall.} =
 # ----------------------------------------------------------------------------------------
 #                                    Callbacks
 # ----------------------------------------------------------------------------------------
-
-proc onVolClick(w: Widget, item: PanelItem) =
-  debug "open volume control"
-  #exec(item)
 
 proc onMute(w: Widget) =
   debug "on mute"

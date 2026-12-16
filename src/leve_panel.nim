@@ -19,7 +19,6 @@ import "wayland"/[ext_workspace_v1]
 
 import std/[os, posix, parseopt, strutils, osproc, times]
 import std/[nativesockets, net, monotimes]
-import subprocess
 import parsetoml
 import pixie
 
@@ -300,7 +299,7 @@ const registryListener = wlRegistryListener(
 #                                    Setup FDs
 # ----------------------------------------------------------------------------------------
 
-proc getFDs(): array[3, TPollfd] =
+proc getFDs(): array[4, TPollfd] =
   # Get Wayland FD
   let wl_fd = wl_display_get_fd(s.display)
 
@@ -312,15 +311,14 @@ proc getFDs(): array[3, TPollfd] =
   spec.it_value.tv_sec = posix.Time(1) # Start in 1s
   discard timerfd_settime(time_fd, 0, addr spec, nil)
 
-  # Get Sway FD, returns -1 if not running
+  # Get Widget FDs, returns -1 if not running
   let sway_fd: cint = getSwayFD()
+  let vol_fd: cint = getVolFD()
 
-  var fds: array[3, TPollfd]
-  fds[0] = TPollfd(fd: wl_fd, events: POLLIN)
-  fds[1] = TPollfd(fd: time_fd, events: POLLIN)
-  fds[2] = TPollfd(fd: sway_fd, events: POLLIN)
-
-  return fds
+  result[0] = TPollfd(fd: wl_fd, events: POLLIN)
+  result[1] = TPollfd(fd: time_fd, events: POLLIN)
+  result[2] = TPollfd(fd: sway_fd, events: POLLIN)
+  result[3] = TPollfd(fd: vol_fd, events: POLLIN)
 
 # ----------------------------------------------------------------------------------------
 #                                    Main
@@ -441,7 +439,7 @@ proc main() =
     discard wl_display_flush(s.display)
 
     # Poll FDs (timeout of -1 means block indefinitely)
-    if poll(addr fds[0], 3, -1) < 0:
+    if poll(addr fds[0], 4, -1) < 0:
       break
 
     var signals: WidgetSignals = {}
@@ -465,22 +463,14 @@ proc main() =
       if second mod 2 == 0: signals.incl({cpu, mem, network}) 
       if second mod 10 == 0: signals.incl(battery)
 
-      # Check volume pipe for data
-      if volProcess.hasDataStdout():
-        let eventLine = volProcess.readStdout().strip()
-        if "sink" in eventLine or "Event 'change'" in eventLine:
-          debug "Update volume state"
-
-          curVol = getVolume()
-          curVolMute = getMute()
-          curVolState = getVolState()
-
-          signals.incl(volume)
-
     # Handle Sway IPC Events
     if (fds[2].revents and POLLIN) != 0:
       if handleSwayIpcEvents(fds[2].fd):
         signals.incl(desktop)
+
+    # Handle Volume Events
+    if (fds[3].revents and POLLIN) != 0:
+      handleVolumeEvents(fds[3].fd, signals)
 
     # Update Widgets
     if signals != {}:
@@ -502,19 +492,32 @@ proc main() =
         p.surface.wl_surface_commit()
 
   # Cleanup
-  discard munmap(cast[pointer](p.pixelData), displayInfo.width * 4 * p.size)
+  if volProcess != nil:
+    volProcess.terminate()
+    volProcess.close()
 
-  s.seat.wl_seat_release()
+  if p.pixelData != nil:
+    discard munmap(cast[pointer](p.pixelData), displayInfo.width * 4 * p.size)
+
+  if s.seat != nil:
+    s.seat.wl_seat_release()
 
 proc cleanup() {.noconv.} =
-  echo "Program interrupted by user"
+  echo "\nProgram interrupted by user"
   echo "Performing cleanup..."
-  volProcess.close()
 
-  quit()
+  if volProcess != nil:
+    volProcess.terminate()
+    volProcess.close()
+
+  quit(0)
+
+proc handleSigTerm(sig: cint) {.noconv.} =
+  cleanup()
 
 when isMainModule:
   setControlCHook(cleanup)
+  posix.signal(SIGTERM, handleSigTerm)
 
   if paramCount() > 2:
     echo "Error: Too many parameters entered"
@@ -523,7 +526,8 @@ when isMainModule:
     p.config = parseArgs()
     parseConfig(p.config)
 
-  volProcess = startSubprocess("pactl", ["subscribe"], SubprocessOptions(useStdout: true))
-  checkVolStatus()
+  # Get initial widget states
+  if hasConfiguredWidget({WidgetType.volume}):
+    checkVolStatus()
 
   main()
