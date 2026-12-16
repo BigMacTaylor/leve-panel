@@ -69,9 +69,20 @@ proc createTooltip(w: Widget) =
     tt.text = getNetworkTT()
 
   of WidgetType.battery:
-    tt.height = 50
+    tt.height = 40
     tt.width = 180
     tt.text = getBatteryTT()
+
+  of WidgetType.media_controls, WidgetType.now_playing:
+    tt.text = getMediaTT()
+    let lines = tt.text.splitLines()
+    var maxLineLen = 0
+    for line in lines:
+      if line.len > maxLineLen: maxLineLen = line.len
+    tt.height = int32(lines.len * 20 + 10)
+    tt.width = int32(maxLineLen * 6 + 20)
+    if tt.width < 140: tt.width = 140
+    if tt.height < 40: tt.height = 40
 
   else:
     return

@@ -149,6 +149,10 @@ proc drawPanelImg(panel: ptr Panel): Image =
       pos = pos + float32(2 * p.size)
     elif (item.widget == WidgetType.desktop) and (item.style != number):
       pos = pos + float32(4 * p.size)
+    elif item.widget == WidgetType.now_playing:
+      pos = pos + float32(3 * p.size)
+    elif item.widget == WidgetType.media_controls:
+      pos = pos + float32(2 * p.size)
     else:
       pos = pos + float32(p.size)
 
@@ -161,6 +165,10 @@ proc drawPanelImg(panel: ptr Panel): Image =
       centerItemsSize = centerItemsSize + (2 * p.size)
     elif (item.widget == WidgetType.desktop) and (item.style != number):
       centerItemsSize = centerItemsSize + (4 * p.size)
+    elif item.widget == WidgetType.now_playing:
+      centerItemsSize = centerItemsSize + (3 * p.size)
+    elif item.widget == WidgetType.media_controls:
+      centerItemsSize = centerItemsSize + (2 * p.size)
     else:
       centerItemsSize = centerItemsSize + p.size
 
@@ -183,6 +191,10 @@ proc drawPanelImg(panel: ptr Panel): Image =
       pos = pos + float32(2 * p.size)
     elif (item.widget == WidgetType.desktop) and (item.style != number):
       pos = pos + float32(4 * p.size)
+    elif item.widget == WidgetType.now_playing:
+      pos = pos + float32(3 * p.size)
+    elif item.widget == WidgetType.media_controls:
+      pos = pos + float32(2 * p.size)
     else:
       pos = pos + float32(p.size)
 
@@ -196,11 +208,15 @@ proc drawPanelImg(panel: ptr Panel): Image =
   endWidget = true
   debug "get right items"
   let rightItems = panel.config.getItems("Right")
-  for item in rightItems:
+  for item in rightItems: # Width minus 1 block (2 - 1 = 1)
     if item.widget == WidgetType.clock:
       pos = pos - float32(p.size)
     elif (item.widget == WidgetType.desktop) and (item.style != number):
       pos = pos - float32(3 * p.size)
+    elif item.widget == WidgetType.now_playing:
+      pos = pos - float32(2 * p.size)
+    elif item.widget == WidgetType.media_controls:
+      pos = pos - float32(p.size)
 
     var side: Side
     if endWidget:

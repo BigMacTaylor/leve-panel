@@ -81,6 +81,8 @@ type
     mem
     network
     battery
+    media_controls
+    now_playing
     custom
 
   WidgetSignals* = set[WidgetType]
@@ -239,7 +241,7 @@ proc createPopup(w: Widget, data: pointer)
 func getBtnIndex*(w: Widget, x, y: int32): int {.inline.}
 
 include "leve-panel"/[config, arg_parse, output, buffer, workspaces, sway]
-include "leve-panel"/"widgets"/[favorites, clock, volume, menu, power, desktop, cpu, mem, network, battery, widgets]
+include "leve-panel"/"widgets"/[favorites, clock, volume, menu, power, desktop, cpu, mem, network, battery, media, widgets]
 include "leve-panel"/[menu, tooltip, popup, callbacks, panel]
 
 # ----------------------------------------------------------------------------------------
@@ -299,7 +301,7 @@ const registryListener = wlRegistryListener(
 #                                    Setup FDs
 # ----------------------------------------------------------------------------------------
 
-proc getFDs(): array[4, TPollfd] =
+proc getFDs(): array[5, TPollfd] =
   # Get Wayland FD
   let wl_fd = wl_display_get_fd(s.display)
 
@@ -314,11 +316,13 @@ proc getFDs(): array[4, TPollfd] =
   # Get Widget FDs, returns -1 if not running
   let sway_fd: cint = getSwayFD()
   let vol_fd: cint = getVolFD()
+  let media_fd: cint = getMediaFD()
 
   result[0] = TPollfd(fd: wl_fd, events: POLLIN)
   result[1] = TPollfd(fd: time_fd, events: POLLIN)
   result[2] = TPollfd(fd: sway_fd, events: POLLIN)
   result[3] = TPollfd(fd: vol_fd, events: POLLIN)
+  result[4] = TPollfd(fd: media_fd, events: POLLIN)
 
 # ----------------------------------------------------------------------------------------
 #                                    Main
@@ -439,7 +443,7 @@ proc main() =
     discard wl_display_flush(s.display)
 
     # Poll FDs (timeout of -1 means block indefinitely)
-    if poll(addr fds[0], 4, -1) < 0:
+    if poll(addr fds[0], 5, -1) < 0:
       break
 
     var signals: WidgetSignals = {}
@@ -472,6 +476,10 @@ proc main() =
     if (fds[3].revents and POLLIN) != 0:
       handleVolumeEvents(fds[3].fd, signals)
 
+    # Handle Media D-Bus Events
+    if (fds[4].revents and POLLIN) != 0:
+      handleMediaEvents(fds[4].fd, signals)
+
     # Update Widgets
     if signals != {}:
       p.surface.wl_surface_attach(p.buffer, 0, 0)
@@ -496,6 +504,10 @@ proc main() =
     volProcess.terminate()
     volProcess.close()
 
+  if mediaProcess != nil:
+    mediaProcess.terminate()
+    mediaProcess.close()
+
   if p.pixelData != nil:
     discard munmap(cast[pointer](p.pixelData), displayInfo.width * 4 * p.size)
 
@@ -509,6 +521,10 @@ proc cleanup() {.noconv.} =
   if volProcess != nil:
     volProcess.terminate()
     volProcess.close()
+
+  if mediaProcess != nil:
+    mediaProcess.terminate()
+    mediaProcess.close()
 
   quit(0)
 
@@ -529,5 +545,7 @@ when isMainModule:
   # Get initial widget states
   if hasConfiguredWidget({WidgetType.volume}):
     checkVolStatus()
+  if hasConfiguredWidget({WidgetType.now_playing, WidgetType.media_controls}):
+    checkMediaStatus()
 
   main()

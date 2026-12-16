@@ -53,10 +53,20 @@ proc createWidget(item: PanelItem, pos: float32, side: Side): Widget =
   of clock:
     width = if horizontal: int(p.size * 2) else: int(p.size)
     height = if horizontal: int(p.size) else: int(p.size * 2)
+
+  of media_controls:
+    width = if horizontal: int(p.size * 2) else: int(p.size)
+    height = if horizontal: int(p.size) else: int(p.size * 2)
+
+  of now_playing:
+    width = if horizontal: int(p.size * 3) else: int(p.size)
+    height = if horizontal: int(p.size) else: int(p.size * 2)
+
   of desktop:
     if item.style != number:
       width = if horizontal: int(p.size * 4) else: int(p.size)
       height = if horizontal: int(p.size) else: int(p.size * 4)
+
   else:
     discard
 
@@ -91,6 +101,8 @@ proc createWidget(item: PanelItem, pos: float32, side: Side): Widget =
   of power:    result.imgProc = drawPowerImg
   of cpu:      result.imgProc = drawCpuImg
   of mem:      result.imgProc = drawMemImg
+  of media_controls: result.imgProc = drawMediaControlsImg
+  of now_playing:    result.imgProc = drawNowPlayingImg
 
   of volume:   
     result.imgProc = if item.style == number: volTextImg else: volIconImg
@@ -126,6 +138,9 @@ proc createWidget(item: PanelItem, pos: float32, side: Side): Widget =
     result.handlers[click_l] = onMute
     result.handlers[scroll_up] = volUp
     result.handlers[scroll_down] = volDown
+
+  if item.widget == media_controls:
+    result.handlers[click_l] = onMediaControlsClick
 
   if item.widget == desktop:
     result.handlers[click_l] = onWsSwitcher
