@@ -61,7 +61,7 @@ click_l = "wlogout"
 
 [[Right]]
 widget = "clock"
-style = "modern" # "classic", "modern" -shows date and time
+style = "modern" # "modern" -shows date and time
 click_l = "gsimplecal"
 
 [[Right]]
@@ -74,9 +74,23 @@ click_l = "$TERMINAL btop" # can use '$TERMINAL' if var is set
 
 [[Right]]
 widget = "volume"
+#style = "number" # for text output
 click_m = "pavucontrol" # 'click_l' is hardcoded to mute
 
 [[Right]]
 widget = "network"
-style = "modern" # "classic", "modern"
+#style = "number" # for text output
 click_l = "foot nmtui"
+
+[[Right]]
+widget = "battery"
+#style = "number" # for text output
+click_l = "notify-send 'Battery Status' 'Checking power draw...'"
+
+[[Right]]
+widget = "media_controls"
+click_l = "celluloid"
+
+[[Right]]
+widget = "now_playing"
+click_l = "celluloid"
