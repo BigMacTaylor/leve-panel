@@ -79,7 +79,7 @@ proc getBatteryState(percent: int): WidgetState =
 proc getBatteryTT*(): string =
   let (percent, pluggedIn) = parseBatteryData()
   if percent < 0:
-    return "Battery: Not detected" & $pluggedIn
+    return "Battery: Not detected"
 
   let statusStr =
     if not pluggedIn: "Discharging"

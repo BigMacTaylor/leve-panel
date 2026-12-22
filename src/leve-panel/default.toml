@@ -21,8 +21,11 @@ scroll_up = "swaymsg workspace prev"
 scroll_down = "swaymsg workspace next"
 #exclusive_zone = 52 # reserve space, defaults to size of panel
 
+# ----------------------------------------------------------------------------------------
+#                                    Left
+# ----------------------------------------------------------------------------------------
 
-# Widgets appear left to right
+# Widgets appear from left to right
 [[Left]]
 widget = "menu"
 click_l = "griddle"
@@ -46,12 +49,18 @@ widget = "favorite"
 icon = "google-chrome.png"
 click_l = "google-chrome"
 
+# ----------------------------------------------------------------------------------------
+#                                    Center
+# ----------------------------------------------------------------------------------------
 
 # Center Widgets
 [[Center]]
 widget = "desktop"
 style = "dots" # "classic", "modern", "number", "dots", "pills"
 
+# ----------------------------------------------------------------------------------------
+#                                    Right
+# ----------------------------------------------------------------------------------------
 
 # Widgets on right side
 # are added from right to left
@@ -65,12 +74,9 @@ style = "modern" # "modern" -shows date and time
 click_l = "gsimplecal"
 
 [[Right]]
-widget = "mem"
-click_l = "foot btop" # use terminal to launch cli apps
-
-[[Right]]
-widget = "cpu"
-click_l = "$TERMINAL btop" # can use '$TERMINAL' if var is set
+widget = "battery"
+#style = "number" # for text output
+click_l = "notify-send 'Battery Status' 'Checking power draw...'"
 
 [[Right]]
 widget = "volume"
@@ -83,9 +89,12 @@ widget = "network"
 click_l = "foot nmtui"
 
 [[Right]]
-widget = "battery"
-#style = "number" # for text output
-click_l = "notify-send 'Battery Status' 'Checking power draw...'"
+widget = "mem"
+click_l = "foot btop" # use terminal to launch cli apps
+
+[[Right]]
+widget = "cpu"
+click_l = "$TERMINAL btop" # can use '$TERMINAL' if var is set
 
 [[Right]]
 widget = "media_controls"
