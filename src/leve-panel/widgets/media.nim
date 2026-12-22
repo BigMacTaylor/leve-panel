@@ -10,8 +10,8 @@ type MediaState = object
   artist: string
   isPlaying: bool
 
+var oldMedia = MediaState(title: "INITIAL", artist: "INITIAL", isPlaying: true)
 var curMedia = MediaState(title: "", artist: "", isPlaying: true)
-var oldMedia = MediaState(title: "INITIAL", artist: "INITIAL", isPlaying: false)
 
 var mediaProcess: Process
 
@@ -110,7 +110,7 @@ proc handleMediaEvents(fd: cint, signals: var WidgetSignals) =
           case nextProperty
           of "status":
             curMedia.isPlaying = ("Playing" in val)
-            signals.incl({now_playing, media_controls})
+            signals.incl({media_controls})
             debug "Match State -> ", val
           of "title":
             curMedia.title = val
@@ -265,8 +265,7 @@ proc onMediaControlsClick(w: Widget) {.nimcall.} =
     return
 
   if tt.surface != nil:
-    let statusStr = if curMedia.isPlaying: "Playing" else: "Paused"
-    tt.text = "Media Player (" & statusStr & ")"
+    tt.text = getMediaTT()
     updateTooltip(addr tt)
     tt.surface.wl_surface_commit()
 
