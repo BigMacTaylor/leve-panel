@@ -92,11 +92,19 @@ proc getStateIconPath(subsystem: string, state: WidgetState): string =
 
   of "battery":
     case state
-    of WidgetState.off:     iconName = "battery-caution-symbolic.png"     # Critical/Empty
-    of WidgetState.low:     iconName = "battery-low-symbolic.png"
-    of WidgetState.med:     iconName = "battery-good-symbolic.png"        # Or medium-symbolic
-    of WidgetState.high:    iconName = "battery-full-symbolic.png"
-    of WidgetState.special: iconName = "battery-charging-symbolic.png"    # Connected to power
+    of WidgetState.off:     iconName = "battery-caution-symbolic.png" # Caution
+    of WidgetState.low:     iconName = "battery-level-30-symbolic.png"
+    of WidgetState.med:     iconName = "battery-level-60-symbolic.png"
+    of WidgetState.high:    iconName = "battery-level-80-symbolic.png"
+    of WidgetState.special: iconName = "battery-level-100-symbolic.png" # Full
+
+  of "ac":
+    case state
+    of WidgetState.off:     iconName = "battery-level-0-charging-symbolic.png" # Caution
+    of WidgetState.low:     iconName = "battery-level-30-charging-symbolic.png"
+    of WidgetState.med:     iconName = "battery-level-60-charging-symbolic.png"
+    of WidgetState.high:    iconName = "battery-level-80-charging-symbolic.png"
+    of WidgetState.special: iconName = "battery-level-100-charged-symbolic.png"# Done charging
 
   else:
     iconName = "image-missing-symbolic.png" # Generic fallback asset
