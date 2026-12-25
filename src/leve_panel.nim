@@ -430,7 +430,7 @@ proc main() =
   #                                  Event Loop
   # ----------------------------------------------------------------------------------------
 
-  let fds = getFDs()
+  var fds = getFDs()
 
   echo "\nLeve-Panel: Clock Running... \n"
 
@@ -470,8 +470,7 @@ proc main() =
 
     # Handle Sway IPC Events
     if (fds[2].revents and POLLIN) != 0:
-      if handleSwayIpcEvents(fds[2].fd):
-        signals.incl(desktop)
+      handleSwayIpcEvents(fds[2].fd, signals)
 
     # Handle Volume Events
     if (fds[3].revents and POLLIN) != 0:

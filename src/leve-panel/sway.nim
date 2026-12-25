@@ -125,7 +125,7 @@ proc readExact(fd: cint, bytesToRead: int): string =
       break
     totalRead += chunk
 
-proc handleSwayIpcEvents(fd: cint): bool =
+proc handleSwayIpcEvents(fd: var cint, signals: var WidgetSignals) =
   ## Reads pending events from the Sway socket
   debug "recieved sway event"
 
@@ -134,12 +134,18 @@ proc handleSwayIpcEvents(fd: cint): bool =
     readExact(fd, 14)
   except Exception as e:
     echo "Error reading Sway IPC header: ", e.msg
-    return false
+    echo "Disabling Sway IPC socket."
+    discard close(fd)
+    fd = -1
+    return
 
   # Verify magic string
   if headerBytes[0..5] != "i3-ipc":
     echo "Error: Invalid IPC magic string received."
-    return false
+    echo "Disabling Sway IPC socket."
+    discard close(fd)
+    fd = -1
+    return
 
   # Get payload length from bytes 6 to 9
   var replyLen: uint32
@@ -152,13 +158,19 @@ proc handleSwayIpcEvents(fd: cint): bool =
   # Read JSON Payload for the first event
   let json = readExact(fd, int(replyLen))
   discard getWsFromJson(json)
+  signals.incl(desktop)
 
   # Check if more rapid events filled up the OS buffer.
   var checkFd = TPollfd(fd: fd, events: POLLIN)
   
   while poll(addr checkFd, 1, 0) > 0:
     let nextHeader = readExact(fd, 14)
-    if nextHeader[0..5] != "i3-ipc": break
+    if nextHeader[0..5] != "i3-ipc":
+      echo "Error: Invalid IPC magic string received."
+      echo "Disabling Sway IPC socket."
+      discard close(fd)
+      fd = -1
+      break
     
     var nextLen: uint32
     copyMem(addr nextLen, addr nextHeader[6], 4)
@@ -168,7 +180,6 @@ proc handleSwayIpcEvents(fd: cint): bool =
     discard getWsFromJson(nextJson)
 
   echo "[Sway] Event finished. \n"
-  return true
 
 func parseNum(text: string): int =
   var numStr = ""

@@ -21,13 +21,19 @@ proc getMediaFD(): cint =
 
   try:
     mediaProcess = startProcess(
-      "bash",
+      "dbus-monitor",
       args = [
-        "-c",
-        "dbus-monitor --session \"type='signal',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged'\" | grep --line-buffered -E 'PlaybackStatus|xesam:title|xesam:artist|string \"|variant    string \"'"
+        "--session",
+        "type='signal',path='/org/mpris/MediaPlayer2',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged'"
       ],
       options = {poUsePath}
     )
+
+    sleep(50)
+    if not mediaProcess.running():
+      mediaProcess.close()
+      mediaProcess = nil
+      return -1
 
     result = cint(mediaProcess.outputHandle())
 
@@ -37,6 +43,7 @@ proc getMediaFD(): cint =
 
   except Exception as e:
     echo "Error starting media watcher: ", e.msg
+    mediaProcess = nil
     result = -1
 
 proc checkMediaStatus() =

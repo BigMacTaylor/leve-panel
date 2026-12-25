@@ -15,12 +15,34 @@ var curVolState = WidgetState.off
 
 var volProcess: Process
 
+proc getSinkStatus(): bool =
+  try:
+    var p = startProcess("pactl", args = ["get-sink-volume", "@DEFAULT_SINK@"], options = {poUsePath})
+    let status = p.waitForExit(1000)
+
+    if p.running():
+      p.terminate()
+
+    p.close()
+    return status == 0
+  except Exception:
+    return false
+
 proc getVolFD(): cint =
   if not hasConfiguredWidget({WidgetType.volume}):
     return -1
 
+  if not getSinkStatus():
+    return -1
+
   try:
     volProcess = startProcess("pactl", args = ["subscribe"], options = {poUsePath})
+
+    sleep(50)
+    if not volProcess.running():
+      volProcess.close()
+      volProcess = nil
+      return -1
 
     result = cint(volProcess.outputHandle())
 
@@ -30,24 +52,8 @@ proc getVolFD(): cint =
 
   except Exception as e:
     echo "Error starting volume watcher: ", e.msg
+    volProcess = nil
     result = -1
-
-proc getSinkStatus(): bool =
-  let cmd = "pactl get-sink-volume @DEFAULT_SINK@ > /dev/null"
-  var p = startProcess(cmd, options = {poEvalCommand, poParentStreams})
-
-  # return exit code, or -1 if timeout is reached
-  let status = p.waitForExit(1000)
-
-  if p.running():
-    p.terminate() # p.kill()
-
-  p.close()
-
-  if status == 0:
-    return true
-  else:
-    return false
 
 proc getMute(): bool =
   #let cmd = """amixer get Master | grep -q "\[off\]" && echo "Muted" || echo "Unmuted" """
@@ -101,6 +107,7 @@ proc checkVolStatus() =
     if volProcess != nil:
       volProcess.terminate()
       volProcess.close()
+      volProcess = nil
 
 proc handleVolumeEvents(fd: cint, signals: var WidgetSignals) =
   var buf: array[1024, char]
