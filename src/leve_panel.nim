@@ -5,7 +5,7 @@
 #
 # ========================================================================================
 
-const version = "1.1.0"
+const version = "1.2.0"
 
 import
   pkg/nayland/types/protocols/core/[shm_pool],

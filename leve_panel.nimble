@@ -1,5 +1,5 @@
 # Package
-version       = "1.1.0"
+version       = "1.2.0"
 author        = "Mac Taylor"
 description   = "Lightweight panel for Sway / Wayland."
 license       = "GPL-3.0-only"
