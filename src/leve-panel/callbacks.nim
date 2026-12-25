@@ -224,7 +224,7 @@ proc seatName(data: pointer, seat: ptr wl_seat, name: ConstCStr) {.cdecl.} =
 # Needed to convert 'const char*name' to cstring
 type CSeatNameCallback = proc (d: pointer, s: ptr wl_seat, n: cstring) {.cdecl.}
 
-let seatListener = wl_seat_listener(
+const seatListener = wl_seat_listener(
   capabilities: seatCapabilities,
-  name: cast[CSeatNameCallback](seatName)
+  name: seatName
 )
