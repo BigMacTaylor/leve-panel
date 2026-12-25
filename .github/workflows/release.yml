@@ -1,0 +1,161 @@
+name: Build Release
+
+env:
+  MY_APP: "leve-panel"
+  SRC_ENTRY: "src/leve_panel.nim"
+  TAG_NAME: ${{ github.event.release.tag_name }}
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build-nim:
+    runs-on: ubuntu-22.04
+
+    strategy:
+      matrix:
+        include:
+          - target: glibc
+            image: null
+          - target: musl
+            image: alpine:latest
+
+    container: ${{ matrix.image }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # --- ENVIRONMENT SETUP BRANCHES ---
+
+      - name: Set up Nim and Tools (Ubuntu GLIBC)
+        if: matrix.target == 'glibc'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          URL=$(gh release view latest-version-2-2 --repo nim-lang/nightlies --json assets --jq '.assets[] | select(.name | endswith("linux_x64.tar.xz")) | .url')
+          curl -fsSL "$URL" -o nim-linux_x64.tar.xz
+          tar -xf nim-linux_x64.tar.xz
+          sudo mv nim-2.* /opt/nim
+          echo "/opt/nim/bin" >> $GITHUB_PATH
+          rm -f nim-linux_x64.tar.xz
+          /opt/nim/bin/nim --version
+
+      - name: Install Build & Release Dependencies (Ubuntu GLIBC)
+        if: matrix.target == 'glibc'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gh file curl pkg-config libwayland-dev
+
+      - name: Set up Nim and Dependencies (Alpine MUSL)
+        if: matrix.target == 'musl'
+        run: |
+          apk update
+          apk add --no-cache nim nimble gcc musl-dev binutils pkgconf wayland-dev github-cli git file libc-utils tar coreutils curl nfpm
+
+      # --- CODE VERIFICATION & NIMBLE DEPENDENCIES ---
+
+      - name: Verify code formatting
+        if: matrix.target == 'glibc'
+        run: |
+          find src -name '*.nim' -exec nimpretty --check {} +
+
+      - name: Install Nimble Dependencies
+        run: |
+          nimble refresh
+          nimble install -d -y
+
+      # --- COMPILATION ---
+
+      - name: Build Nim Release Binary
+        run: |
+          mkdir -p bin/ dist-bins/ packaging/ staging-icons/
+          nim c -d:release -o:bin/${{ env.MY_APP }} ${{ env.SRC_ENTRY }}
+          strip --strip-unneeded bin/${{ env.MY_APP }}
+
+          # Flatten icons/ subdirectories into staging-icons/
+          find icons -type f -exec cp {} staging-icons/ \;
+
+          # Generate Debian copyright and changelog.gz
+          VERSION="${TAG_NAME#v}" # Strips 'v' prefix if present
+
+          cat <<EOF > packaging/copyright
+          Format: https://debian.org
+          Upstream-Name: leve-panel
+          Upstream-Contact: Mac Taylor <noreply@github.com>
+          Source: https://github.com/${{ github.repository }}
+
+          Files: *
+          Copyright: 2026 Mac Taylor
+          License: GPL-3.0-only
+           On Debian systems, the complete text of the GNU General Public License
+           version 3 can be found in '/usr/share/common-licenses/GPL-3'.
+          EOF
+
+          cat <<EOF > packaging/changelog
+          leve-panel (${VERSION}) unstable; urgency=medium
+
+            * Release ${VERSION}
+
+           -- Mac Taylor <noreply@github.com>  $(date -R)
+          EOF
+          gzip -9n packaging/changelog
+
+      - name: Verify Binary Links to MUSL
+        if: matrix.target == 'musl'
+        run: |
+          file bin/${{ env.MY_APP }}
+          ldd bin/${{ env.MY_APP }} || true
+
+      # --- PACKAGING ---
+
+      - name: Download and Install nFPM Binary (GLIBC)
+        if: matrix.target == 'glibc'
+        run: |
+          NFPM_VERSION="2.49.0"
+          curl -sSLO "https://github.com/goreleaser/nfpm/releases/download/v${NFPM_VERSION}/nfpm_${NFPM_VERSION}_Linux_x86_64.tar.gz"
+          mkdir -p nfpm-cli
+          tar -xzf nfpm_${NFPM_VERSION}_Linux_x86_64.tar.gz -C nfpm-cli/
+          sudo mv nfpm-cli/nfpm /usr/local/bin/
+          rm -rf nfpm_${NFPM_VERSION}_Linux_x86_64.tar.gz nfpm-cli/
+          nfpm --version
+
+      - name: Build DEB, RPM, and Arch Packages via nFPM CLI (GLIBC)
+        if: matrix.target == 'glibc'
+        env:
+          REPO_URL: "https://github.com/${{ github.repository }}"
+        run: |
+          export VERSION="${TAG_NAME#v}"
+          nfpm package --config nfpm.yaml --target dist-bins/ --packager deb
+          nfpm package --config nfpm.yaml --target dist-bins/ --packager rpm
+          nfpm package --config nfpm.yaml --target dist-bins/ --packager archlinux
+
+      - name: Build APK Package via nFPM CLI (MUSL)
+        if: matrix.target == 'musl'
+        env:
+          REPO_URL: "https://github.com/${{ github.repository }}"
+        run: |
+          export VERSION="${TAG_NAME#v}"
+          nfpm package --config nfpm.yaml --target dist-bins/ --packager apk
+
+      # --- CHECKSUM GENERATION ---
+
+      - name: Generate Checksums
+        run: |
+          cd dist-bins/
+          for file in *.deb *.rpm *.apk *.pkg.tar.zst; do
+            [ -f "$file" ] || continue
+            sha256sum "$file" > "$file".sha256
+          done
+
+      # --- ASSET UPLOAD ---
+
+      - name: Upload Packages and Checksums to Release
+        run: |
+          gh release upload "${{ env.TAG_NAME }}" dist-bins/* --clobber --repo "${{ github.repository }}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

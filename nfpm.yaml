@@ -1,0 +1,80 @@
+name: "leve-panel"
+arch: "amd64"
+platform: "linux"
+version: "${VERSION}"
+section: "misc"
+priority: "optional"
+maintainer: "Mac Taylor <noreply@github.com>"
+homepage: "${REPO_URL}"
+license: "GPL-3.0-only"
+
+#summary: Lightweight panel for Wayland
+
+description: |-
+  Lightweight panel for Wayland
+  A very simple and lightweight panel for Wayland.
+
+contents:
+  - src: ./bin/leve-panel
+    dst: /usr/bin/leve-panel
+    file_info:
+      mode: 0755
+  - src: ./font/
+    dst: /usr/share/leve-panel/font
+    type: tree
+  - src: ./staging-icons/
+    dst: /usr/share/leve-panel/icons
+    type: tree
+  - src: ./packaging/copyright
+    dst: /usr/share/doc/leve-panel/copyright
+    packager: deb
+    file_info:
+      mode: 0644
+  - src: ./packaging/changelog.gz
+    dst: /usr/share/doc/leve-panel/changelog.gz
+    packager: deb
+    file_info:
+      mode: 0644
+
+overrides:
+  deb:
+    depends:
+      - libc6 (>= 2.35)
+      - libwayland-client0
+      - fontconfig
+      - pulseaudio-utils
+      - playerctl
+    recommends:
+      - pipewire-pulse
+  rpm:
+    depends:
+      - libc.so.6(GLIBC_2.35)(64bit)
+      - libwayland-client.so.0()(64bit)
+      - fontconfig
+      - pulseaudio-utils
+      - playerctl
+    recommends:
+      - pipewire-pulse
+  archlinux:
+    depends:
+      - glibc
+      - wayland
+      - fontconfig
+      - libpulse
+      - playerctl
+  apk:
+    depends:
+      - wayland-libs-client
+      - fontconfig
+      - pulseaudio-utils
+      - playerctl
+      - grep
+
+deb:
+  compression: xz
+rpm:
+  compression: xz
+  buildhost: fedora
+  group: User Interface/Desktops
+archlinux:
+  packager: "Mac Taylor <noreply@github.com>"
