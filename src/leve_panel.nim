@@ -119,6 +119,7 @@ type
     widgetType: WidgetType
     roundedSide: Side
     style: WidgetStyle
+    hasDrawn: bool
 
 type DisplayInfo = ref object
   name: string

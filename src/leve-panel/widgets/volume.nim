@@ -5,7 +5,7 @@
 #
 # ========================================================================================
 
-var oldVol = -1
+var oldVol = -2
 var oldVolMute = false
 var oldVolState = WidgetState.off
 
@@ -130,7 +130,7 @@ proc handleVolumeEvents(fd: cint, signals: var WidgetSignals) =
 
 proc volTextImg(w: Widget): bool {.nimcall.} =
   ## Draws the widget text and returns true, false if no redraw required.
-  if curVol == oldVol and curVolMute == oldVolMute and w.img != nil:
+  if w.hasDrawn and curVol == oldVol and curVolMute == oldVolMute:
     return false
 
   oldVol = curVol
@@ -158,7 +158,7 @@ proc volTextImg(w: Widget): bool {.nimcall.} =
 
 proc volIconImg(w: Widget): bool {.nimcall.} =
   ## Draws the widget image and returns true, false if no redraw required.
-  if curVolState == oldVolState and w.img != nil:
+  if w.hasDrawn and curVolState == oldVolState:
     return false
 
   oldVolState = curVolState

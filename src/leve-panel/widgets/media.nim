@@ -10,8 +10,8 @@ type MediaState = object
   artist: string
   isPlaying: bool
 
-var oldMedia = MediaState(title: "INITIAL", artist: "INITIAL", isPlaying: true)
-var curMedia = MediaState(title: "", artist: "", isPlaying: true)
+var oldMedia = MediaState(title: "", artist: "", isPlaying: false)
+var curMedia = MediaState(title: "TITLE", artist: "ARTIST", isPlaying: false)
 
 var mediaProcess: Process
 
@@ -135,9 +135,9 @@ proc drawNowPlayingImg(w: Widget): bool {.nimcall.} =
   let totalWidth = int32(w.img.width)
   let totalHeight = int32(w.img.height)
 
-  if curMedia.title == oldMedia.title and 
-     curMedia.artist == oldMedia.artist and 
-     w.img != nil:
+  if w.hasDrawn and
+    curMedia.title == oldMedia.title and
+    curMedia.artist == oldMedia.artist:
     return false
 
   oldMedia.title = curMedia.title
@@ -175,7 +175,7 @@ proc drawMediaControlsImg(w: Widget): bool {.nimcall.} =
   let totalWidth = int32(w.img.width)
   let totalHeight = int32(w.img.height)
 
-  if curMedia.isPlaying == oldMedia.isPlaying and w.img != nil:
+  if w.hasDrawn and curMedia.isPlaying == oldMedia.isPlaying:
     return false
 
   oldMedia.isPlaying = curMedia.isPlaying

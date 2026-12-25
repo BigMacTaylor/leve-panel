@@ -185,3 +185,5 @@ proc createWidget(item: PanelItem, pos: float32, side: Side): Widget =
   # Run structural initialization frame pass immediately
   if result.imgProc != nil:
     discard result.imgProc(result)
+
+  result.hasDrawn = true

@@ -96,7 +96,7 @@ proc batTextImg*(w: Widget): bool {.nimcall.} =
   ## Draws the widget text and returns true, false if no redraw required.
   let (percent, pluggedIn) = parseBatteryData()
 
-  if (percent == batPercent) and (pluggedIn == batPluggedIn) and (w.img != nil):
+  if w.hasDrawn and (percent == batPercent) and (pluggedIn == batPluggedIn):
     return false
 
   batPercent = percent
@@ -131,7 +131,7 @@ proc batIconImg*(w: Widget): bool {.nimcall.} =
   let (percent, pluggedIn) = parseBatteryData()
   let currentState = getBatteryState(percent)
 
-  if (currentState == batState) and (pluggedIn == batPluggedIn) and (w.img != nil):
+  if w.hasDrawn and (currentState == batState) and (pluggedIn == batPluggedIn):
     return false
 
   batPluggedIn = pluggedIn

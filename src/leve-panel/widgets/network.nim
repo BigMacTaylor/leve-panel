@@ -168,7 +168,8 @@ proc getNetworkTT(): string =
 proc netTextImg*(w: Widget): bool {.nimcall.} =
   ## Draws the widget text and returns true, false if no redraw required.
   let speed = getNetSpeed()
-  if speed.rx == lastNetSpeed.rx and speed.tx == lastNetSpeed.tx and w.img != nil:
+
+  if w.hasDrawn and speed.rx == lastNetSpeed.rx and speed.tx == lastNetSpeed.tx:
     return false
     
   lastNetSpeed.rx = speed.rx
@@ -197,8 +198,8 @@ proc netIconImg*(w: Widget): bool {.nimcall.} =
   let netType = getActiveInterfaceType()
   let quality = getWifiSignalStrength()
   let currentState = getNetworkState(quality, netType)
-  
-  if currentState == oldNetState and w.img != nil:
+
+  if w.hasDrawn and currentState == oldNetState:
     return false
     
   oldNetState = currentState
